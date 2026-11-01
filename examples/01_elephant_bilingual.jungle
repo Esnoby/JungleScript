@@ -1,0 +1,15 @@
+Sunrise (طلوع)
+  camouflage (استتار) تولد (birth) یک فیل (Elephant) با وزن اولیه ۱۰
+  birth (تولد) Elephant (فیل) jumbo feed (تغذیه) 10
+  birth (تولد) Elephant (فیل) targetWeight feed (تغذیه) 20
+  chirp (جیک‌جیک)("فیل متولد شد. شروع تغذیه...")
+  chase (تعقیب) (jumbo prey (طعمه) targetWeight) {
+    chirp (جیک‌جیک)("در حال غذا دادن به فیل...")
+    jumbo feed (تغذیه) jumbo breed (تکثیر) 3   camouflage (استتار) افزایش ۳ واحد وزن با زاد و ولد (breed)
+  }
+  hunt (شکار) (jumbo alphaOrTwin (آلفا یا دوقلو) targetWeight) {
+    chirp (جیک‌جیک)("فیل به وزن ایده‌آل رسید!")
+  } flee (فرار) {
+    roar (غرش)("فیل هنوز ضعیف است.")
+  }
+Sunset (غروب)

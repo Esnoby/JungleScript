@@ -1,0 +1,22 @@
+safari RiverZone
+safari SkyZone
+safari DeepCave
+
+Sunrise
+  camouflage ۱. استفاده از کتابخانه عملیات ریاضی RiverZone
+  birth Ant rootVal feed sqrt(144.0)
+  birth Elephant roundedPi feed round(pi)
+  chirp("جذر ۱۴۴ در RiverZone:", rootVal, "و مقدار گرد شده عدد پی:", roundedPi)
+
+  camouflage ۲. استفاده از کتابخانه پردازش متن SkyZone
+  birth Parrot rawMsg feed "  hello jungle ecosystem  "
+  birth Parrot cleanMsg feed upper(trim(rawMsg))
+  chirp("پیام پردازش‌شده در SkyZone:", cleanMsg)
+
+  camouflage ۳. استفاده از کتابخانه فایل DeepCave
+  birth Parrot cavePath feed "jungle_cave_note.txt"
+  writeCave(cavePath, "راز غار جنگل بیشه")
+  birth Parrot readBack feed readCave(cavePath)
+  chirp("پیام خوانده‌شده از DeepCave:", readBack)
+  deleteCave(cavePath)
+Sunset

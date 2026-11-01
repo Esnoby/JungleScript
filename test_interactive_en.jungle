@@ -1,0 +1,23 @@
+Sunrise
+  chirp("🌴 Welcome to JungleScript Ecosystem!")
+
+  birth Parrot hunterName
+  chirp("Enter hunter name:")
+  listen(hunterName)
+
+  birth Elephant arrows
+  chirp("Enter number of arrows:")
+  sniff(arrows)
+
+  chirp("Greetings,", hunterName, "! You entered the jungle with", arrows, "arrows.")
+
+  birth Elephant preyDistance feed 3
+  chirp("Prey spotted at distance 3! Shooting...")
+
+  hunt (arrows alphaOrTwin preyDistance) {
+    arrows feed arrows graze preyDistance
+    chirp("Hunt successful! Remaining arrows:", arrows)
+  } flee {
+    roar("Not enough arrows! Hunter fled!")
+  }
+Sunset

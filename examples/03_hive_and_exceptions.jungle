@@ -1,0 +1,17 @@
+Sunrise (طلوع)
+  birth (تولد) Hive (کندو) myHive feed (تغذیه) [10, 20, 30]
+
+  venture (ریسک/ماجراجویی) {
+    migrate (مهاجرت) idx from (از) 0 to (به) 2 step (گام) 1 {
+      chirp (جیک‌جیک)("مقدار خانه کندو:")
+      chirp (جیک‌جیک)(myHive[idx])
+    }
+
+    camouflage (استتار) دسترسی فراتر از ظرفیت برای تحریک خطای سقوط از پرتگاه (CliffFallError)
+    chirp (جیک‌جیک)(myHive[5])
+  } ambush (کمین) (CliffFallError) {
+    roar (غرش)("خطا: دسترسی به خانه ناموجود در کندو (سقوط از پرتگاه)!")
+  } shelter (پناهگاه) {
+    chirp (جیک‌جیک)("پایان عملیات پیمایش کندو و بازگشت به پناهگاه (shelter).")
+  }
+Sunset (غروب)

@@ -1,0 +1,25 @@
+Sunrise
+  chirp("🌴 به جنگل بیشه (JungleScript) خوش آمدید!")
+  
+  camouflage دریافت نام با دستور شنیدن (listen)
+  birth Parrot hunterName
+  chirp("لطفاً نام شکارچی خود را وارد کنید:")
+  listen(hunterName)
+
+  camouflage دریافت سن/تعداد تیر با دستور بو کشیدن (sniff)
+  birth Elephant arrows
+  chirp("تعداد تیرهای کمان خود را وارد کنید (عدد صحیح):")
+  sniff(arrows)
+
+  chirp("درود بر", hunterName, "! شما با", arrows, "تیر وارد بیشه شدید.")
+
+  birth Elephant preyDistance feed 3
+  chirp("یک طعمه در فاصله ۳ متری مشاهده شد! شلیک تیر...")
+
+  hunt (arrows alphaOrTwin preyDistance) {
+    arrows feed arrows graze preyDistance
+    chirp("شکار موفقیت‌آمیز بود! تیرهای باقی‌مانده شما:", arrows)
+  } flee {
+    roar("تیر کافی ندارید! شکارچی فرار کرد!")
+  }
+Sunset

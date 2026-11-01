@@ -1,0 +1,23 @@
+Sunrise
+  camouflage ۱. قانون زنجیره غذایی (Food Chain Type Casting - absorb)
+  birth Elephant phant feed 100
+  birth Ant worker feed 3.1415
+  phant feed absorb worker
+  chirp("مقدار فیل پس از بلعیدن مورچه (absorb 3.1415):", phant)
+
+  camouflage ۲. ارزیابی تنبل (Sloth - Lazy Evaluation)
+  camouflage عبارت زیر شامل تقسیم بر صفر است اما چون تنبل (Sloth) است تا زمان مصرف ارزیابی نمی‌شود!
+  birth Sloth sleepingSloth feed 100 share 0
+  birth Sloth wiseSloth feed (phant breed 7) swarm 2
+  chirp("تنبل اول در خواب است و خطایی رخ نداد! مقدار تنبل دوم هنگام نیاز:", wiseSloth)
+
+  camouflage ۳. ثابت خرس در خواب زمستانی (Bear Constant)
+  birth Bear maxTrees feed 500
+  chirp("مقدار ثابت خرس (maxTrees):", maxTrees)
+
+  camouflage ۴. متغیر مهاجر (Migratory) در محدوده قلمرویی (Territory)
+  {
+    birth Migratory Parrot eagleMessage feed "عقاب مهاجر از مرز قلمرو عبور کرد!"
+  }
+  chirp(eagleMessage)
+Sunset

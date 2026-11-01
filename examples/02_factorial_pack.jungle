@@ -1,0 +1,14 @@
+Sunrise (طلوع)
+  pack (گله) Elephant (فیل) Factorial(scent (رایحه) Elephant (فیل) n) {
+    hunt (شکار) (n preyOrTwin (طعمه یا دوقلو) 1) {
+      fetch (بازآوری) 1
+    } flee (فرار) {
+      birth (تولد) Elephant (فیل) subN feed (تغذیه) n graze (چریدن) 1
+      birth (تولد) Elephant (فیل) subFact feed (تغذیه) Factorial(subN)
+      fetch (بازآوری) n swarm (هجوم دسته‌جمعی) subFact
+    }
+  }
+  birth (تولد) Elephant (فیل) result feed (تغذیه) Factorial(5)
+  chirp (جیک‌جیک)("نتیجه فاکتوریل زاد و ولد:")
+  chirp (جیک‌جیک)(result)
+Sunset (غروب)

@@ -1,0 +1,17 @@
+Sunrise
+  camouflage تولد یک فیل با وزن اولیه ۱۰
+  birth Elephant jumbo feed 10
+  birth Elephant targetWeight feed 20
+  chirp("فیل متولد شد. شروع تغذیه...")
+
+  chase (jumbo prey targetWeight) {
+    chirp("در حال غذا دادن به فیل...")
+    jumbo feed jumbo breed 3   camouflage افزایش ۳ واحد وزن با زاد و ولد (breed)
+  }
+
+  hunt (jumbo alphaOrTwin targetWeight) {
+    chirp("فیل به وزن ایده‌آل رسید!")
+  } flee {
+    roar("فیل هنوز ضعیف است.")
+  }
+Sunset

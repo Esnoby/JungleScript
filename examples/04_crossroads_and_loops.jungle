@@ -1,0 +1,44 @@
+Sunrise
+  bush
+    نمونه‌برنامه ۴: بررسی ساختار چهارراه جنگل (crossroads)،
+    حلقه‌های تعقیب (chase) و مهاجرت (migrate)، کنترل حلقه (trap / leap)
+    و مدیریت خطای سیاه‌چاله جنگل (BlackholeError)
+  clear
+
+  birth Elephant monkeyChoice feed 2
+
+  crossroads (monkeyChoice) {
+    trail 1 {
+      chirp("مسیر اول (trail 1): مسیر موزها")
+      trap
+    }
+    trail 2 {
+      chirp("مسیر دوم (trail 2): مسیر درختان کهنسال")
+      trap
+    }
+    wilderness {
+      chirp("طبیعت وحشی (wilderness): گم‌شده در بیابان نامشخص")
+    }
+  }
+
+  camouflage حلقه مهاجرت همراه با پرش (leap) و تله (trap)
+  migrate stepNum from 1 to 10 step 1 {
+    hunt (stepNum twins 2) {
+      leap camouflage پرش از روی گام ۲
+    }
+    hunt (stepNum alpha 4) {
+      trap camouflage توقف مهاجرت در گام ۵
+    }
+    chirp("گام مهاجرت فعال:", stepNum)
+  }
+
+  camouflage مدیریت خطای تقسیم بر صفر (BlackholeError)
+  venture {
+    birth Elephant danger feed 100 share 0
+    chirp(danger)
+  } ambush (BlackholeError) {
+    roar("در کمین (ambush) و سیاهچاله جنگل گرفتار شدیم! تقسیم بر صفر رخ داد.")
+  } shelter {
+    chirp("بازگشت به پناهگاه امن (shelter)؛ این بخش همیشه اجرا می‌شود.")
+  }
+Sunset

@@ -1,0 +1,27 @@
+Sunrise
+  camouflage ۱. کندو (Hive - Array / List)
+  birth Hive honeyHive feed [10, 20, 30]
+  honeyHive.push(40)
+  chirp("کندوی عسل (Hive):", honeyHive, "ظرفیت:", honeyHive.size())
+
+  camouflage ۲. دسته حشرات (Swarm - Set: حذف خودکار عناصر تکراری)
+  birth Swarm bugSwarm feed [5, 10, 5, 20, 10, 30]
+  chirp("دسته حشرات بدون تکرار (Swarm):", bugSwarm)
+
+  camouflage ۳. تار عنکبوت (SpiderWeb - Hash Table / Map)
+  birth SpiderWeb forestWeb feed {"lion": 100, "gazelle": 40}
+  forestWeb["tiger"] feed 95
+  chirp("قدرت شیر در تار عنکبوت:", forestWeb["lion"], "قدرت ببر:", forestWeb["tiger"])
+
+  camouflage ۴. لانه مورچه (Anthill - Stack / LIFO)
+  birth Anthill tunnel feed [1, 2]
+  tunnel.push(3)
+  birth Elephant firstOutAnt feed tunnel.pop()
+  chirp("اولین مورچه خارج‌شده از لانه (LIFO):", firstOutAnt)
+
+  camouflage ۵. صف مهاجرت (MigrationLine - Queue / FIFO)
+  birth MigrationLine birdsLine feed ["پرستو ۱", "پرستو ۲"]
+  birdsLine.enqueue("پرستو ۳")
+  birth Parrot firstArrivedBird feed birdsLine.dequeue()
+  chirp("اولین پرنده رسیده‌به مقصد در صف مهاجرت (FIFO):", firstArrivedBird)
+Sunset

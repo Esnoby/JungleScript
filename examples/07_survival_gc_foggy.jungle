@@ -1,0 +1,29 @@
+Sunrise
+  camouflage آزمایش زباله‌روب بقای اصلح (Survival of the Fittest GC)
+  camouflage اگر موجودی تا ۱۰ دستور بعدی در هیچ عملیاتی شرکت نکند، از گرسنگی منقرض می‌شود!
+  birth Elephant lonelyDeer feed 50
+  birth Elephant activeLion feed 10
+
+  camouflage ۱۰ دستور متوالی که فقط activeLion در آن‌ها تغذیه یا استفاده می‌شود
+  activeLion feed activeLion breed 1
+  activeLion feed activeLion breed 1
+  activeLion feed activeLion breed 1
+  activeLion feed activeLion breed 1
+  activeLion feed activeLion breed 1
+  activeLion feed activeLion breed 1
+  activeLion feed activeLion breed 1
+  activeLion feed activeLion breed 1
+  activeLion feed activeLion breed 1
+  activeLion feed activeLion breed 1
+
+  chirp("شیر فعال زنده ماند با قدرت:", activeLion)
+
+  camouflage اکنون تلاش برای دسترسی به lonelyDeer خطای انقراض (UnregisteredSpeciesError) می‌دهد!
+  venture {
+    chirp(lonelyDeer)
+  } ambush (UnregisteredSpeciesError) {
+    roar("آهوی تنها (lonelyDeer) به علت ۱۰ خط گرسنگی منقرض شده است!")
+  } shelter {
+    chirp("چرخه انتخاب طبیعی (GC) با موفقیت بررسی شد.")
+  }
+Sunset
