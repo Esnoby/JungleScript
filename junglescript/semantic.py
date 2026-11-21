@@ -1,10 +1,14 @@
+# ۰. معرفی ماژول، مجموعه‌های رده‌بندی انواع و امضای توابع عمومی و مناطق سافاری {#2ecc71, 119}
+# ==========================================
 """
 JungleScript (بیشه) - Phase 3: Semantic Analyzer (تحلیل‌گر معنایی)
 Performs static type checking, symbol table population, territorial scope validation,
 Bear constant immutability checks, Chameleon condition checks, and Food Chain absorb rules.
 """
 
+# تعاریف مجموعه‌ها، لیست‌ها و گزینه‌های اختیاری جهت اعتبارسنجی ایستا
 from typing import List, Optional, Set
+# ساختار گره‌های بیانی و دستوری درخت نحو انتزاعی فاز ۲
 from .ast_nodes import (
     ArrayLiteralNode,
     AssignmentNode,
@@ -37,6 +41,7 @@ from .ast_nodes import (
     WeatherPragmaNode,
     WhileNode,
 )
+# خطاهای ژنتیکی، نقض زنجیره غذایی، تغییر خرس و خطاهای اقلیم طوفانی
 from .errors import (
     AngryBearError,
     CrossBreedingError,
@@ -47,15 +52,17 @@ from .errors import (
     UnregisteredSpeciesError,
     matches_error_type,
 )
+# جدول نمادها، سلسله‌مراتب قلمروها و قانون جذب زنجیره غذایی
 from .symbol_table import SymbolEntry, TerritoryScope, can_absorb
 
-
+# دسته‌بندی گونه‌های عددی: فیل (صحیح) و مورچه (اعشاری)
 NUMERIC_TYPES = {"Elephant", "Ant"}
+# دسته‌بندی مجموعه‌های زیست‌بوم بیشه
 COLLECTION_TYPES = {"Hive", "Swarm", "SpiderWeb", "Anthill", "MigrationLine"}
+# گونه‌های پویا و منعطف: میمون همه‌چیزخوار و تنبل ارزیابی تاخیری
 DYNAMIC_TYPES = {"Monkey", "Sloth"}
 
-
-# Built-in functions available globally or via `safari <Zone>`
+# امضای توابع پیش‌فرض سراسری اکوسیستم بیشه
 GLOBAL_BUILTINS = {
     "size": ("Elephant", [("Monkey", "collection")]),
     "length": ("Elephant", [("Monkey", "item")]),
@@ -71,6 +78,7 @@ GLOBAL_BUILTINS = {
     "MigrationLine": ("MigrationLine", []),
 }
 
+# امضای کتابخانه‌های مناطق حفاظت‌شده سافاری (RiverZone، SkyZone و DeepCave)
 SAFARI_ZONE_SIGNATURES = {
     "RiverZone": {
         "sqrt": ("Ant", [("Ant", "x")]),
@@ -85,8 +93,8 @@ SAFARI_ZONE_SIGNATURES = {
         "max": ("Ant", [("Ant", "a"), ("Ant", "b")]),
         "log": ("Ant", [("Ant", "x")]),
         "random": ("Ant", []),
-        "pi": ("Ant", None),  # Constant
-        "e": ("Ant", None),   # Constant
+        "pi": ("Ant", None),  # ثوابت خرس
+        "e": ("Ant", None),
     },
     "SkyZone": {
         "upper": ("Parrot", [("Parrot", "text")]),
@@ -109,14 +117,17 @@ SAFARI_ZONE_SIGNATURES = {
         "deleteCave": ("Chameleon", [("Parrot", "path")]),
     },
 }
+# ==========================================
 
-
+# ۱. تحلیل‌گر معنایی، مقداردهی توابع سراسری و بارگذاری مناطق زیستگاهی (SemanticAnalyzer Core) {#3498db, 74}
+# ==========================================
 class SemanticAnalyzer:
     """
-    Phase 3: Semantic Analyzer (تحلیل‌گر معنایی) for JungleScript (بیشه).
-    Walks the AST, builds the Scope Tree (TerritoryScope), and validates all semantic rules.
+    تحلیل‌گر معنایی فاز ۳ برای ساخت درخت قلمروها و اعتبارسنجی قوانین نوع‌ها.
+    بررسی تغییرناپذیری خرس‌ها، شروط بوقلمونی، سازگاری نژادی و رتبه‌بندی هرم غذایی
     """
 
+    # ۱.۱. سازنده تحلیل‌گر معنایی و مقداردهی توابع سراسری {#fa0, 25}
     def __init__(self) -> None:
         self.global_scope = TerritoryScope(scope_level=0, territory_name="GlobalJungle")
         self.current_scope = self.global_scope
@@ -125,9 +136,11 @@ class SemanticAnalyzer:
         self.crossroads_depth = 0
         self.current_func_return_type: Optional[str] = None
         self.warnings: List[str] = []
+        # ثبت توابع پایه در قلمرو سراسری
         self._register_global_builtins()
 
     def _register_global_builtins(self) -> None:
+        # ثبت توابع توکار پیش‌فرض در ریشه جدول ثبت جنگل
         for name, (ret_type, params) in GLOBAL_BUILTINS.items():
             self.global_scope.define(
                 SymbolEntry(
@@ -140,14 +153,16 @@ class SemanticAnalyzer:
                 )
             )
 
+    # ۱.۲. بارگذاری مناطق زیستگاهی سافاری و متد اصلی تحلیل (analyze) {#95c, 39}
     def _register_safari_zone(self, zone_name: str, line: int) -> None:
+        """بارگذاری توابع و ثوابت یک منطقه سافاری حفاظت‌شده در جدول نمادهای سراسری."""
         if zone_name not in SAFARI_ZONE_SIGNATURES:
             raise UnregisteredSpeciesError(zone_name, line=line)
         for name, (ret_type, params) in SAFARI_ZONE_SIGNATURES[zone_name].items():
             if self.global_scope.try_lookup(name) is not None:
                 continue
             if params is None:
-                # Constant
+                # ثبت ثابت خرس در خواب زمستانی
                 self.global_scope.define(
                     SymbolEntry(
                         name=name,
@@ -159,6 +174,7 @@ class SemanticAnalyzer:
                     )
                 )
             else:
+                # ثبت رفتار گله‌ای
                 self.global_scope.define(
                     SymbolEntry(
                         name=name,
@@ -172,21 +188,25 @@ class SemanticAnalyzer:
                 )
 
     def analyze(self, program: ProgramNode) -> TerritoryScope:
+        """پیمایش ریشه برنامه و اعتبارسنجی تمام گزاره‌های درون آن."""
         self.weather_mode = program.weather_mode
         for stmt in program.statements:
             self._analyze_stmt(stmt)
         return self.global_scope
+# ==========================================
 
-    # ========================================================================
-    # Statement Analysis
-    # ========================================================================
-
+# ۲. تحلیل معنایی دستورات، چرخه‌های حیات، کنترل جریان و توابع (Statement Analysis) {#9b59b6, 366}
+# ==========================================
+    # ۲.۱. توزیع‌کننده دستورات و شروط بوقلمونی (_analyze_stmt) {#fa0, 110}
     def _analyze_stmt(self, stmt: StmtNode) -> None:
+        """بررسی معنایی دستور متناسب با گره انتزاعی متناظر."""
         if isinstance(stmt, WeatherPragmaNode):
+            # تغییر شرایط آب‌وهوایی در زمان تحلیل معنایی
             self.weather_mode = stmt.mode
             return
 
         if isinstance(stmt, SafariImportNode):
+            # ورود به منطقه سافاری و تزریق نمادهای جدید به قلمرو
             self._register_safari_zone(stmt.zone_name, stmt.line)
             return
 
@@ -199,6 +219,7 @@ class SemanticAnalyzer:
             return
 
         if isinstance(stmt, ExtinctNode):
+            # انقراض متغیر: خرس‌های ثابت در خواب زمستانی هرگز منقرض نمی‌شوند
             entry = self.current_scope.lookup(stmt.name, line=stmt.line)
             if entry.is_constant:
                 raise AngryBearError(stmt.name, line=stmt.line)
@@ -208,6 +229,7 @@ class SemanticAnalyzer:
 
         if isinstance(stmt, IOStmtNode):
             if stmt.kind in ("sniff", "listen") and stmt.target_ident:
+                # بازرسی هدف در دریافت ورودی: تغذیه حیوان و بررسی عدم ثبات خرس
                 entry = self.current_scope.lookup(stmt.target_ident, line=stmt.line, reset_hunger=True)
                 if entry.is_constant:
                     raise AngryBearError(stmt.target_ident, line=stmt.line)
@@ -217,6 +239,7 @@ class SemanticAnalyzer:
             return
 
         if isinstance(stmt, TerritoryBlockNode):
+            # ورود به قلمرو محلی جدید و خروج تضمینی در بلوک finally
             self._enter_territory("TerritoryBlock")
             try:
                 for s in stmt.statements:
@@ -226,6 +249,7 @@ class SemanticAnalyzer:
             return
 
         if isinstance(stmt, IfNode):
+            # اعتبارسنجی شرط بوقلمونی (Chameleon) برای دستور hunt
             cond_type = self._analyze_expr(stmt.condition)
             self._require_chameleon_condition(cond_type, stmt.condition.line, "hunt")
 
@@ -236,6 +260,7 @@ class SemanticAnalyzer:
             finally:
                 self._exit_territory()
 
+            # بررسی شاخه‌های کمین شرطی stalk
             for stalk_cond, stalk_body in stmt.stalk_branches:
                 sc_type = self._analyze_expr(stalk_cond)
                 self._require_chameleon_condition(sc_type, stalk_cond.line, "stalk")
@@ -246,6 +271,7 @@ class SemanticAnalyzer:
                 finally:
                     self._exit_territory()
 
+            # بررسی شاخه فرار flee
             if stmt.flee_branch is not None:
                 self._enter_territory("FleeTerritory")
                 try:
@@ -256,6 +282,7 @@ class SemanticAnalyzer:
             return
 
         if isinstance(stmt, CrossroadsNode):
+            # بررسی چهارراه و سازگاری ردپاها (trails) با نوع متغیر مبنا
             cr_type = self._analyze_expr(stmt.expr)
             self.crossroads_depth += 1
             try:
@@ -281,7 +308,9 @@ class SemanticAnalyzer:
                 self.crossroads_depth -= 1
             return
 
+        # ۲.۲. حلقه‌های تعقیب و مهاجرت، تله‌ها و رفتارهای گله‌ای (chase, migrate, pack, venture) {#1abc9c, 165}
         if isinstance(stmt, WhileNode):
+            # بررسی شرط حلقه تعقیب (chase) با الزام به نوع بوقلمونی
             cond_type = self._analyze_expr(stmt.condition)
             self._require_chameleon_condition(cond_type, stmt.condition.line, "chase")
 
@@ -296,6 +325,7 @@ class SemanticAnalyzer:
             return
 
         if isinstance(stmt, MigrateNode):
+            # بررسی حلقه مهاجرت عددی و سازگاری نوع‌های بازه
             start_t = self._analyze_expr(stmt.start_expr)
             end_t = self._analyze_expr(stmt.end_expr)
             if start_t not in NUMERIC_TYPES | DYNAMIC_TYPES:
@@ -329,6 +359,7 @@ class SemanticAnalyzer:
             return
 
         if isinstance(stmt, TrapNode):
+            # بررسی کاربرد مجاز دستور خروج trap در داخل حلقه یا چهارراه
             if self.loop_depth == 0 and self.crossroads_depth == 0:
                 raise PoacherTrapError(
                     line=stmt.line,
@@ -338,6 +369,7 @@ class SemanticAnalyzer:
             return
 
         if isinstance(stmt, LeapNode):
+            # بررسی کاربرد مجاز دستور leap تنها در درون حلقه‌ها
             if self.loop_depth == 0:
                 raise PoacherTrapError(
                     line=stmt.line,
@@ -347,6 +379,7 @@ class SemanticAnalyzer:
             return
 
         if isinstance(stmt, FuncDeclNode):
+            # ثبت امضای گله و اعتبارسنجی بدنه در قلمرو اختصاصی تابع
             func_entry = SymbolEntry(
                 name=stmt.name,
                 species_type="pack",
@@ -381,6 +414,7 @@ class SemanticAnalyzer:
             return
 
         if isinstance(stmt, ReturnNode):
+            # اعتبارسنجی همخوانی نوع صید بازگشتی با امضای گله
             if stmt.value is not None:
                 val_type = self._analyze_expr(stmt.value)
                 if (
@@ -397,6 +431,7 @@ class SemanticAnalyzer:
             return
 
         if isinstance(stmt, VentureNode):
+            # تحلیل بلوک ماجراجویی و کمین‌های خطایاب
             self._enter_territory("VentureTerritory")
             try:
                 for s in stmt.try_block:
@@ -439,12 +474,15 @@ class SemanticAnalyzer:
             self._analyze_expr(stmt.expr)
             return
 
+    # ۲.۳. اعتبارسنجی قوانین تولد گونه‌ها و تطابق غذای اولیه (_analyze_var_decl) {#e67e22, 49}
     def _analyze_var_decl(self, stmt: VarDeclNode) -> None:
+        """اعتبارسنجی قوانین تولد گونه‌ها و تطابق غذای اولیه (feed)."""
         init_type: Optional[str] = None
         target_effective = stmt.underlying_type or stmt.var_type
 
         if stmt.initializer is not None:
             if isinstance(stmt.initializer, UnaryOpNode) and stmt.initializer.operator == "absorb":
+                # اعمال قانون هرم غذایی بر روی عملگر جذب
                 src_type = self._analyze_expr(stmt.initializer.operand)
                 if not can_absorb(target_effective, src_type):
                     raise FoodChainViolationError(
@@ -464,6 +502,7 @@ class SemanticAnalyzer:
                         column=stmt.column,
                     )
         elif stmt.is_constant and self.weather_mode == "Stormy":
+            # اجبار تغذیه در لحظه تولد خرس در هوای طوفانی
             raise StormyWeatherError(
                 f"در حالت طوفانی (Weather Stormy) گونه ثابت خرس '{stmt.name}' باید در لحظه تولد تغذیه (feed) شود.",
                 line=stmt.line,
@@ -485,10 +524,13 @@ class SemanticAnalyzer:
         )
         self.current_scope.define(entry, line=stmt.line)
 
+    # ۲.۴. بررسی انتساب و دفاع از تغییرناپذیری خرس ثابت (_analyze_assignment) {#2ecc71, 36}
     def _analyze_assignment(self, stmt: AssignmentNode) -> None:
+        """بررسی تغییر مقدار و مصونیت خرس‌های ثابت در برابر انتساب مجدد."""
         if isinstance(stmt.target, IdentifierNode):
             entry = self.current_scope.lookup(stmt.target.name, line=stmt.line, reset_hunger=True)
             if entry.is_constant:
+                # بیدار شدن خرس و اعتراض به تغییر مقدار ثابت
                 raise AngryBearError(entry.name, line=stmt.line, column=stmt.column)
 
             target_type = entry.effective_type
@@ -519,16 +561,17 @@ class SemanticAnalyzer:
         else:
             self._analyze_expr(stmt.target)
             self._analyze_expr(stmt.value)
+# ==========================================
 
-    # ========================================================================
-    # Expression Analysis & Type Inference
-    # ========================================================================
-
+# ۳. ارزیابی عبارات، استنتاج انواع زیستی و اعتبارسنجی عملگرها (Expression Analysis) {#e67e22, 150}
+# ==========================================
+    # ۳.۱. توزیع‌کننده ارزیابی عبارات و تحلیل لیترال‌ها و شناسه‌ها {#fa0, 38}
     def _analyze_expr(
         self,
         expr: ExprNode,
         allow_single_char_as_woodpecker: bool = False,
     ) -> str:
+        """تحلیل نوع بیانی و استنتاج نوع گونه حاصل از محاسبات."""
         if isinstance(expr, LiteralNode):
             if (
                 allow_single_char_as_woodpecker
@@ -561,6 +604,7 @@ class SemanticAnalyzer:
                 self._analyze_expr(expr.prompt)
             return "Monkey"
 
+        # ۳.۲. ارزیابی عملگرهای دوطرفه، هرم غذایی و عملگرهای یگانی {#95c, 63}
         if isinstance(expr, UnaryOpNode):
             op_type = self._analyze_expr(expr.operand)
             if expr.operator == "invert":
@@ -577,7 +621,6 @@ class SemanticAnalyzer:
                     raise CrossBreedingError("Elephant", op_type, line=expr.line)
                 return op_type
             if expr.operator == "absorb":
-                # Standalone absorb expression returns Monkey (checked against target in VarDecl/Assignment)
                 return "Monkey"
             return op_type
 
@@ -586,7 +629,7 @@ class SemanticAnalyzer:
             right_t = self._analyze_expr(expr.right)
             op = expr.operator
 
-            # Logical operators: packWith (&&), eitherPath (||)
+            # عملگرهای منطقی packWith (&&) و eitherPath (||)
             if op in ("packWith", "eitherPath"):
                 if left_t not in {"Chameleon"} | DYNAMIC_TYPES:
                     raise CrossBreedingError("Chameleon", left_t, line=expr.line)
@@ -594,19 +637,19 @@ class SemanticAnalyzer:
                     raise CrossBreedingError("Chameleon", right_t, line=expr.line)
                 return "Chameleon"
 
-            # Equality operators: twins (==), strangers (!=)
+            # عملگرهای برابری twins (==) و strangers (!=)
             if op in ("twins", "strangers"):
                 if not self._are_types_comparable(left_t, right_t, equality=True):
                     raise CrossBreedingError(left_t, right_t, line=expr.line)
                 return "Chameleon"
 
-            # Relational operators: alpha (>), prey (<), alphaOrTwin (>=), preyOrTwin (<=)
+            # عملگرهای رابطه‌ای alpha (>)، prey (<)، alphaOrTwin (>=) و preyOrTwin (<=)
             if op in ("alpha", "prey", "alphaOrTwin", "preyOrTwin"):
                 if not self._are_types_comparable(left_t, right_t, equality=False):
                     raise CrossBreedingError(left_t, right_t, line=expr.line)
                 return "Chameleon"
 
-            # Arithmetic operators: breed (+), graze (-), swarm (*), share (/), leftover (%), evolve (^)
+            # عملگرهای حسابی breed (+)، graze (-)، swarm (*)، share (/)، leftover (%) و evolve (^)
             if op == "breed":
                 if left_t in DYNAMIC_TYPES or right_t in DYNAMIC_TYPES:
                     return "Monkey"
@@ -625,6 +668,7 @@ class SemanticAnalyzer:
                     return "Ant" if "Ant" in (left_t, right_t) else "Elephant"
                 raise CrossBreedingError(left_t, right_t, line=expr.line)
 
+        # ۳.۳. ارزیابی فراخوانی توابع، دسترسی به اعضا، اندیس‌ها و مجموعه‌ها {#1abc9c, 44}
         if isinstance(expr, IndexAccessNode):
             coll_t = self._analyze_expr(expr.collection_expr)
             idx_t = self._analyze_expr(expr.index_expr)
@@ -647,7 +691,7 @@ class SemanticAnalyzer:
             if isinstance(expr.callee, IdentifierNode):
                 entry = self.current_scope.lookup(expr.callee.name, line=expr.line)
                 if entry.is_function:
-                    # Validate argument count and types if fixed signature
+                    # اعتبارسنجی تعداد و نوع رایحه‌ها (پارامترها)
                     if entry.param_types and entry.name not in GLOBAL_BUILTINS:
                         if len(expr.args) != len(entry.param_types):
                             raise PoacherTrapError(
@@ -669,12 +713,13 @@ class SemanticAnalyzer:
                 return "Monkey"
 
         return "Monkey"
+# ==========================================
 
-    # ========================================================================
-    # Helper Rules
-    # ========================================================================
-
+# ۴. قواعد انطباق‌پذیری انواع، اعتبارسنجی بوقلمونی و مدیریت سلسله‌مراتب قلمروها (Semantic Helpers) {#1abc9c, 47}
+# ==========================================
+    # ۴.۱. بررسی انطباق بیولوژیکی انواع و اعتبارسنجی شرط بوقلمونی {#fa0, 35}
     def _require_chameleon_condition(self, cond_type: str, line: int, keyword: str) -> None:
+        """اجبار به بولی بودن شروط در شروط شکار و حلقه‌ها."""
         if cond_type not in {"Chameleon"} | DYNAMIC_TYPES:
             raise CrossBreedingError(
                 "Chameleon",
@@ -684,18 +729,20 @@ class SemanticAnalyzer:
             )
 
     def _are_types_compatible(self, target_type: str, value_type: str) -> bool:
+        """بررسی سازگاری زیستی دو نوع برای انتساب یا بازگشت."""
         if target_type == value_type:
             return True
         if target_type in DYNAMIC_TYPES or value_type in DYNAMIC_TYPES:
             return True
         if target_type == "Bear":
             return True
-        # Allow initializing Swarm, Anthill, MigrationLine from an array literal `[...]` (inferred as Hive)
+        # پذیرش انتساب لیترال آرایه برای مجموعه‌های Swarm، Anthill و MigrationLine
         if target_type in {"Swarm", "Anthill", "MigrationLine"} and value_type == "Hive":
             return True
         return False
 
     def _are_types_comparable(self, left_t: str, right_t: str, equality: bool = False) -> bool:
+        """بررسی امکان مقایسه زیستی دو گونه در عملگرهای شرطی."""
         if left_t == right_t:
             return True
         if left_t in DYNAMIC_TYPES or right_t in DYNAMIC_TYPES:
@@ -706,9 +753,13 @@ class SemanticAnalyzer:
             return True
         return False
 
+    # ۴.۲. مدیریت ورود و خروج به قلمروهای محلی (_enter_scope و _exit_scope) {#95c, 8}
     def _enter_territory(self, name: str) -> None:
+        """ایجاد و ورود به قلمرو فرزند جدید."""
         self.current_scope = self.current_scope.create_child_territory(name)
 
     def _exit_territory(self) -> None:
+        """خروج از قلمرو جاری و بازگشت به قلمرو والد."""
         if self.current_scope.parent is not None:
             self.current_scope = self.current_scope.parent
+# ==========================================

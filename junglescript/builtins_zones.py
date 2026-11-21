@@ -1,26 +1,33 @@
+# ۰. معرفی ماژول، بارگذاری وابستگی‌ها و ظرف ارزیابی تنبل (Sloth Lazy Thunk) {#2ecc71, 43}
+# ==========================================
 """
 JungleScript (بیشه) - Biological Collection Data Structures, Sloth Lazy Thunk,
 and Safari Biome Libraries (RiverZone, SkyZone, DeepCave).
 """
 
+# محاسبات پیشرفته ریاضی: توابع مثلثاتی، توان، لگاریتم و ثابت‌های ریاضی
 import math
+# تعامل با سیستم فایل برای DeepCave: بررسی وجود و حذف فایل‌ها
 import os
+# تولید مقادیر تصادفی: تولید اعداد رندوم در منطقه رودخانه
 import random
+# ساختار صف دوطرفه بهینه‌سازی‌شده: پیاده‌سازی O(1) صف مهاجرت (MigrationLine)
 from collections import deque
+# تعاریف نوع‌های ایستا: تعیین امضای دقیق متدها و توابع فراخوانی
 from typing import Any, Callable, Dict, Iterable, List, Optional
+
+# گره‌های بیانی درخت نحو: نگهداری کد ارزیابی‌نشده در ارزیابی تنبل
 from .ast_nodes import ExprNode
+# خطاهای دسترسی به اندیس، ناسازگاری گونه و سیاهچاله حسابی
 from .errors import CliffFallError, CrossBreedingError, JungleBlackholeError
+# قلمرو جاری: نگهداری کلوژر و حوزه متغیرها برای ارزیابی تنبل
 from .symbol_table import TerritoryScope
 
 
-# ============================================================================
-# 1. Lazy Evaluation Container: Sloth (تنبل)
-# ============================================================================
-
 class SlothThunk:
     """
-    Represents a Sloth (تنبل) lazy-evaluated value.
-    The expression is NOT evaluated until it is needed in a vital calculation or I/O.
+    نگهدارنده مقادیر ارزیابی تنبل تنبل (Sloth).
+    ارزیابی تاخیری عبارت: کد تنها زمانی محاسبه می‌شود که در محاسبات حیاتی یا خروجی نیاز باشد
     """
 
     def __init__(self, expr: ExprNode, scope: TerritoryScope) -> None:
@@ -30,22 +37,26 @@ class SlothThunk:
         self.cached_value: Any = None
 
     def __repr__(self) -> str:
+        # نمایش وضعیت خواب یا بیداری مقدار تنبل در کنسول
         if self.is_evaluated:
             return f"Sloth(evaluated={self.cached_value!r})"
         return "Sloth(<sleeping / unevaluated>)"
+# ==========================================
 
-
-# ============================================================================
-# 2. Composite Ecosystem Data Structures (ساختارهای داده ترکیبی)
-# ============================================================================
-
+# ۱. ساختار داده کندو و دسته حشرات (JungleHive & JungleSwarm) {#3498db, 120}
+# ==========================================
+# ۱.۱. پیاده‌سازی کلاس کندو و دسترسی به سلول‌ها (JungleHive) {#fa0, 66}
 class JungleHive:
-    """Hive (کندو) - Dynamic Array / List with hexagonal index cells."""
+    """
+    کندو (Hive) - آرایه پویا / لیست ترتیبی با سلول‌های اندیس‌گذاری‌شده شش‌ضلعی.
+    پایش مرزهای آرایه: پرتاب خطای سقوط از پرتگاه (CliffFallError) در صورت دسترسی غیرمجاز
+    """
 
     def __init__(self, items: Optional[Iterable[Any]] = None) -> None:
         self.items: List[Any] = list(items) if items is not None else []
 
     def get(self, index: int, line: Optional[int] = None) -> Any:
+        # اعتبارسنجی اندیس عددی فیل: ممانعت از ارسال مقادیر بولی یا ناصحیح به عنوان اندیس
         if not isinstance(index, int) or isinstance(index, bool):
             raise CrossBreedingError("Elephant", type(index).__name__, line=line)
         if index < 0 or index >= len(self.items):
@@ -53,6 +64,7 @@ class JungleHive:
         return self.items[index]
 
     def set(self, index: int, value: Any, line: Optional[int] = None) -> None:
+        # تغییر مقدار سلول شش‌ضلعی با اعتبارسنجی بازه مجاز
         if not isinstance(index, int) or isinstance(index, bool):
             raise CrossBreedingError("Elephant", type(index).__name__, line=line)
         if index < 0 or index >= len(self.items):
@@ -60,6 +72,7 @@ class JungleHive:
         self.items[index] = value
 
     def push(self, value: Any) -> int:
+        # افزودن عضو به انتهای کندو و بازگرداندن اندازه جدید
         self.items.append(value)
         return len(self.items)
 
@@ -67,11 +80,13 @@ class JungleHive:
         return self.push(value)
 
     def pop(self, line: Optional[int] = None) -> Any:
+        # استخراج آخرین عضو کندو: خطای پرتگاه در صورت تهی بودن
         if not self.items:
             raise CliffFallError(index=0, size=0, line=line)
         return self.items.pop()
 
     def removeAt(self, index: int, line: Optional[int] = None) -> Any:
+        # حذف سلول در اندیس مشخص با اعتبارسنجی مرزها
         if index < 0 or index >= len(self.items):
             raise CliffFallError(index=index, size=len(self.items), line=line)
         return self.items.pop(index)
@@ -96,10 +111,11 @@ class JungleHive:
         return "[" + ", ".join(format_jungle_value(x) for x in self.items) + "]"
 
 
+# ۱.۲. پیاده‌سازی دسته حشرات و اعضای یکتا (JungleSwarm) {#95c, 52}
 class JungleSwarm:
     """
-    Swarm (دسته حشرات / گله پرندگان) - Set of unique elements.
-    Duplicate elements are immediately swallowed and ignored upon entry.
+    دسته حشرات / گله پرندگان (Swarm) - مجموعه ریاضی از اعضای یکتا (Set).
+    حذف خودکار موارد تکراری: عناصر همسان بلافاصله بلعیده و نادیده گرفته می‌شوند
     """
 
     def __init__(self, items: Optional[Iterable[Any]] = None) -> None:
@@ -109,6 +125,7 @@ class JungleSwarm:
                 self.add(item)
 
     def add(self, value: Any) -> bool:
+        # ورود شرطی به دسته: افزودن تنها در صورت عدم وجود قبلی
         if value not in self.items:
             self.items.append(value)
             return True
@@ -133,6 +150,7 @@ class JungleSwarm:
         return len(self.items)
 
     def toHive(self) -> JungleHive:
+        # تبدیل دسته حشرات به کندوی ترتیبی
         return JungleHive(self.items)
 
     def __len__(self) -> int:
@@ -145,15 +163,22 @@ class JungleSwarm:
 
     def __repr__(self) -> str:
         return "Swarm{" + ", ".join(format_jungle_value(x) for x in self.items) + "}"
+# ==========================================
 
-
+# ۲. ساختار داده تار عنکبوت، لانه مورچه و صف مهاجرت (SpiderWeb, Anthill & MigrationLine) {#9b59b6, 163}
+# ==========================================
+# ۲.۱. ساختار نگاشت کلید-مقدار تار عنکبوت (JungleSpiderWeb) {#fa0, 58}
 class JungleSpiderWeb:
-    """SpiderWeb (تار عنکبوت) - Key-Value Hash Table / Map."""
+    """
+    تار عنکبوت (SpiderWeb) - جدول درهم‌سازی کلید-مقدار (Map / Dictionary).
+    شکار جفت‌های متناظر در تارهای تنیده‌شده با جستجوی سریع
+    """
 
     def __init__(self, pairs: Optional[Dict[Any, Any]] = None) -> None:
         self.map: Dict[Any, Any] = dict(pairs) if pairs is not None else {}
 
     def get(self, key: Any, line: Optional[int] = None) -> Any:
+        # استخراج صید متناظر با کلید: پرتاب خطای پرتگاه در صورت عدم وجود کلید
         if key not in self.map:
             raise CliffFallError(index=key, size=len(self.map), line=line)
         return self.map[key]
@@ -176,9 +201,11 @@ class JungleSpiderWeb:
         return self.map.pop(key)
 
     def keys(self) -> JungleHive:
+        # استخراج کلیدهای تار عنکبوت به شکل کندوی پویا
         return JungleHive(self.map.keys())
 
     def values(self) -> JungleHive:
+        # استخراج مقادیر تار عنکبوت به شکل کندوی پویا
         return JungleHive(self.map.values())
 
     def size(self) -> int:
@@ -199,16 +226,18 @@ class JungleSpiderWeb:
         return "{" + inner + "}"
 
 
+# ۲.۲. ساختار پشته لانه مورچه (JungleAnthill) {#1abc9c, 49}
 class JungleAnthill:
     """
-    Anthill (لانه مورچه) - Stack (LIFO: Last-In, First-Out).
-    The last ant entering the tunnel is the first ant to exit.
+    لانه مورچه (Anthill) - پشته LIFO (آخرین ورودی، اولین خروجی).
+    ورود و خروج مورچه‌ها از دهانه دالان لانه با ترتیب معکوس
     """
 
     def __init__(self, items: Optional[Iterable[Any]] = None) -> None:
         self.stack: List[Any] = list(items) if items is not None else []
 
     def push(self, value: Any) -> int:
+        # ورود مورچه به انتهای دالان لانه
         self.stack.append(value)
         return len(self.stack)
 
@@ -216,6 +245,7 @@ class JungleAnthill:
         return self.push(value)
 
     def pop(self, line: Optional[int] = None) -> Any:
+        # خروج آخرین مورچه واردشده: خطای سقوط از پرتگاه در صورت خالی بودن دالان
         if not self.stack:
             raise CliffFallError(index=-1, size=0, line=line)
         return self.stack.pop()
@@ -224,6 +254,7 @@ class JungleAnthill:
         return self.pop(line=line)
 
     def peek(self, line: Optional[int] = None) -> Any:
+        # مشاهده مورچه حاضر در دهانه لانه بدون خروج
         if not self.stack:
             raise CliffFallError(index=-1, size=0, line=line)
         return self.stack[-1]
@@ -244,16 +275,18 @@ class JungleAnthill:
         return "Anthill[" + ", ".join(format_jungle_value(x) for x in self.stack) + "]"
 
 
+# ۲.۳. ساختار صف دوطرفه کاروان مهاجرت (JungleMigrationLine) {#e67e22, 53}
 class JungleMigrationLine:
     """
-    MigrationLine (صف مهاجرت) - Queue (FIFO: First-In, First-Out).
-    The first animal entering the migration line reaches the destination first.
+    صف مهاجرت (MigrationLine) - صف FIFO (اولین ورودی، اولین خروجی).
+    حیواناتی که زودتر به خط مهاجرت بپیوندند، زودتر به مقصد می‌رسند
     """
 
     def __init__(self, items: Optional[Iterable[Any]] = None) -> None:
         self.queue: deque = deque(items) if items is not None else deque()
 
     def enqueue(self, value: Any) -> int:
+        # پیوستن به انتهای کاروان مهاجرت
         self.queue.append(value)
         return len(self.queue)
 
@@ -264,6 +297,7 @@ class JungleMigrationLine:
         return self.enqueue(value)
 
     def dequeue(self, line: Optional[int] = None) -> Any:
+        # خروج پیشگام کاروان: پرتاب خطای پرتگاه در صورت خالی بودن خط حرکت
         if not self.queue:
             raise CliffFallError(index=0, size=0, line=line)
         return self.queue.popleft()
@@ -275,6 +309,7 @@ class JungleMigrationLine:
         return self.dequeue(line=line)
 
     def front(self, line: Optional[int] = None) -> Any:
+        # نگاه به سرپرست کاروان مهاجرت بدون ترخیص
         if not self.queue:
             raise CliffFallError(index=0, size=0, line=line)
         return self.queue[0]
@@ -293,25 +328,26 @@ class JungleMigrationLine:
 
     def __repr__(self) -> str:
         return "MigrationLine[" + ", ".join(format_jungle_value(x) for x in self.queue) + "]"
+# ==========================================
 
-
-# ============================================================================
-# 3. Value Formatting & Type Inference Helpers
-# ============================================================================
-
+# ۳. توابع کمکی قالب‌بندی مقادیر، تشخیص گونه و مقادیر اولیه پیش‌فرض (Value Formatting & Defaults) {#e67e22, 74}
+# ==========================================
+# ۳.۱. تابع قالب‌بندی مقادیر خام برای نمایش تماتیک بیشه {#fa0, 11}
 def format_jungle_value(val: Any) -> str:
-    """Formats a runtime value into its thematic JungleScript representation."""
+    """قالب‌بندی مقادیر خام زمان اجرا به نمایش تماتیک و رسمی زبان برنامه‌نویسی بیشه."""
     if val is None:
         return "Fossil"
     if isinstance(val, bool):
+        # نگاشت بولی‌ها به بیداری و خواب: Awake به معنای True و Asleep به معنای False
         return "Awake" if val else "Asleep"
     if isinstance(val, (JungleHive, JungleSwarm, JungleSpiderWeb, JungleAnthill, JungleMigrationLine, SlothThunk)):
         return repr(val)
     return str(val)
 
 
+# ۳.۲. تابع استنتاج گونه جانوری از روی مقدار پایتون {#95c, 27}
 def infer_runtime_species(val: Any) -> str:
-    """Returns the JungleScript species name for a Python runtime value."""
+    """تشخیص گونه جانوری یا ساختار داده‌ای یک مقدار در حال اجرا در پایتون."""
     if val is None:
         return "Fossil"
     if isinstance(val, SlothThunk):
@@ -337,8 +373,9 @@ def infer_runtime_species(val: Any) -> str:
     return "Monkey"
 
 
+# ۳.۳. تولید مقادیر پیش‌فرض بدو تولد گونه‌ها {#1abc9c, 32}
 def default_value_for_species(species: str) -> Any:
-    """Returns the default value when a creature is born without an initial `feed`."""
+    """تولید مقدار پیش‌فرض زمانی که حیوانی بدون دستور feed متولد می‌شود."""
     defaults = {
         "Elephant": 0,
         "Ant": 0.0,
@@ -355,6 +392,7 @@ def default_value_for_species(species: str) -> Any:
         "Anthill": None,
         "MigrationLine": None,
     }
+    # مقداردهی به مجموعه‌ها به شکل نمونه‌های خالی آماده
     if species == "Hive":
         return JungleHive()
     if species == "Swarm":
@@ -366,14 +404,14 @@ def default_value_for_species(species: str) -> Any:
     if species == "MigrationLine":
         return JungleMigrationLine()
     return defaults.get(species, None)
+# ==========================================
 
-
-# ============================================================================
-# 4. Safari Biome Modules (RiverZone, SkyZone, DeepCave)
-# ============================================================================
-
+# ۴. ماژول‌های زیست‌گاهی مناطق سافاری و دسترسی ایمن به کاراکترها (Safari Zones & Safe Char) {#1abc9c, 91}
+# ==========================================
 def get_safari_zone_exports(zone_name: str, open_files_tracker: List[str]) -> Dict[str, Any]:
-    """Returns the runtime functions and constants exported by a Safari Zone."""
+    """تأمین توابع توکار و ثابت‌های کتابخانه‌ای برای مناطق مختلف زیست‌بوم بیشه (Safari)."""
+    # ۴.۱. توابع و ثوابت منطقه رودخانه (RiverZone) {#fa0, 19}
+    # منطقه رودخانه: توابع محاسباتی، علمی، مثلثاتی و تولید اعداد تصادفی
     if zone_name == "RiverZone":
         return {
             "pi": math.pi,
@@ -392,6 +430,8 @@ def get_safari_zone_exports(zone_name: str, open_files_tracker: List[str]) -> Di
             "random": lambda: float(random.random()),
         }
 
+    # ۴.۲. توابع پردازش رشته و کاراکتر منطقه آسمان (SkyZone) {#95c, 18}
+    # منطقه آسمان: پردازش رشته‌ها، شکستن، اتصال، تبدیل حروف و برش‌های متنی
     if zone_name == "SkyZone":
         return {
             "upper": lambda s: str(s).upper(),
@@ -409,6 +449,8 @@ def get_safari_zone_exports(zone_name: str, open_files_tracker: List[str]) -> Di
             "charAt": lambda s, idx: _safe_char_at(str(s), int(idx)),
         }
 
+    # ۴.۳. توابع مدیریت سیستم فایل منطقه غار عمیق (DeepCave) {#e67e22, 47}
+    # منطقه غار عمیق: کار با فایل‌ها، خواندن، نوشتن و ردیابی فایل‌های باز جهت بستن در غروب آفتاب
     if zone_name == "DeepCave":
         def _write_cave(path: str, content: str) -> bool:
             open_files_tracker.append(str(path))
@@ -449,7 +491,10 @@ def get_safari_zone_exports(zone_name: str, open_files_tracker: List[str]) -> Di
     return {}
 
 
+# ۴.۴. تابع کمکی استخراج ایمن کاراکتر (_safe_char_at) {#2ecc71, 7}
 def _safe_char_at(text: str, idx: int) -> str:
+    """استخراج امن کاراکتر با اعتبارسنجی مرز و پرتاب خطای سقوط از پرتگاه."""
     if idx < 0 or idx >= len(text):
         raise CliffFallError(index=idx, size=len(text))
     return text[idx]
+# ==========================================

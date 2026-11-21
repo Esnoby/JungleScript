@@ -1,32 +1,55 @@
+# ۰. معرفی ماژول و دسته‌بندی سطح بالای توکن‌ها (Token Categories) {#2ecc71, 43}
+# ==========================================
 """
 JungleScript (بیشه) - Token Definitions & Keyword Mappings
 """
 
+# ساختار تغییرناپذیر داده‌ها: ایجاد اشیاء توکن سبک و غیرقابل تغییر پس از اسکن
 from dataclasses import dataclass
+# شماره‌گذاری نمادین با نوع‌های ایمن: جلوگیری از مقایسه‌های رشته‌ای پرهزینه
 from enum import Enum, auto
+# تعیین تایپ‌های صریح: شفاف‌سازی مقادیر لیترال و دیکشنری‌های تطبیق
 from typing import Any, Dict
 
 
 class TokenCategory(Enum):
-    """High-level token classification matching Section 8-A of the specification."""
+    """دسته‌بندی کلان توکن‌ها منطبق بر مشخصات بخش ۸-الف سند زبان بیشه."""
 
-    KW_LIFE = "KW_LIFE"       # Sunrise, Sunset, birth, feed, extinct, safari, explore, Weather, Migratory
-    KW_TYPE = "KW_TYPE"       # Elephant, Ant, Parrot, Woodpecker, Chameleon, Monkey, Sloth, Bear, Fossil
-    KW_COLL = "KW_COLL"       # Hive, Swarm, SpiderWeb, Anthill, MigrationLine
-    KW_FLOW = "KW_FLOW"       # hunt, stalk, flee, crossroads, trail, wilderness, chase, migrate, from, to, step, trap, leap
-    KW_FUNC = "KW_FUNC"       # pack, scent, fetch
-    KW_EXCP = "KW_EXCP"       # venture, ambush, shelter
-    KW_IO = "KW_IO"           # chirp, roar, sniff, listen
-    OP_ARITH = "OP_ARITH"     # breed, graze, swarm, share, leftover, evolve, absorb
-    OP_LOGIC = "OP_LOGIC"     # twins, strangers, alpha, prey, alphaOrTwin, preyOrTwin, packWith, eitherPath, invert
-    LITERAL = "LITERAL"       # INT_LIT, FLOAT_LIT, STRING_LIT, CHAR_LIT, Awake, Asleep
-    IDENT = "IDENT"           # Identifiers
-    PUNCT = "PUNCT"           # ( ) { } [ ] , : .
+    # چرخه‌های زیستی، اقلیمی و مناطق: Sunrise, Sunset, birth, feed, extinct, safari, explore, Weather, Migratory
+    KW_LIFE = "KW_LIFE"
+    # گونه‌های داده‌ای اولیه: Elephant, Ant, Parrot, Woodpecker, Chameleon, Monkey, Sloth, Bear, Fossil
+    KW_TYPE = "KW_TYPE"
+    # ساختارهای داده‌ای زیست‌محیطی: Hive, Swarm, SpiderWeb, Anthill, MigrationLine
+    KW_COLL = "KW_COLL"
+    # کنترل جریان و انشعابات: hunt, stalk, flee, crossroads, trail, wilderness, chase, migrate, from, to, step, trap, leap
+    KW_FLOW = "KW_FLOW"
+    # اعلام توابع و رفتارهای گله‌ای: pack, scent, fetch
+    KW_FUNC = "KW_FUNC"
+    # ساختارهای کمین و مدیریت خطاها: venture, ambush, shelter
+    KW_EXCP = "KW_EXCP"
+    # تعاملات صوتی ورودی و خروجی: chirp, roar, sniff, listen
+    KW_IO = "KW_IO"
+    # عملگرهای محاسباتی و ادغام گونه‌ها: breed, graze, swarm, share, leftover, evolve, absorb
+    OP_ARITH = "OP_ARITH"
+    # عملگرهای مقایسه‌ای و شروط منطقی: twins, strangers, alpha, prey, alphaOrTwin, preyOrTwin, packWith, eitherPath, invert
+    OP_LOGIC = "OP_LOGIC"
+    # مقادیر واقعی لیترال: INT_LIT, FLOAT_LIT, STRING_LIT, CHAR_LIT, Awake, Asleep
+    LITERAL = "LITERAL"
+    # شناسه‌ها و نام‌های دلخواه: Identifiers
+    IDENT = "IDENT"
+    # علائم نگارشی و پرانتزگذاری: ( ) { } [ ] , : .
+    PUNCT = "PUNCT"
+    # نشانگر پایان فایل کد منبع: End of File
     EOF = "EOF"
+# ==========================================
 
-
+# ۱. تعاریف جامع انواع توکن‌های زبان بیشه (Token Types Enumeration) {#467, 117}
+# ==========================================
 class TokenType(Enum):
-    # Lifecycle & Global Pragmas
+    """تعریف ریزدانه‌ای تمام توکن‌های معتبر گرامر زبان برنامه‌نویسی بیشه."""
+
+    # ۱.۱. توکن‌های چرخه‌های حیات و اقلیم {#fa0, 14}
+    # چرخه‌های حیات و تنظیمات سراسری
     SUNRISE = auto()
     SUNSET = auto()
     BIRTH = auto()
@@ -40,7 +63,8 @@ class TokenType(Enum):
     STORMY = auto()
     MIGRATORY = auto()
 
-    # Primitive Data Types
+    # ۱.۲. توکن‌های انواع داده‌ای اولیه و مجموعه‌ها {#95c, 18}
+    # انواع داده‌ای اولیه (Primitive Data Types)
     ELEPHANT = auto()
     ANT = auto()
     PARROT = auto()
@@ -51,14 +75,15 @@ class TokenType(Enum):
     BEAR = auto()
     FOSSIL = auto()
 
-    # Collection Data Types
+    # ساختارهای داده ترکیبی (Collections)
     HIVE = auto()
-    SWARM_TYPE = auto()       # 'Swarm' (Set collection)
+    SWARM_TYPE = auto()
     SPIDERWEB = auto()
     ANTHILL = auto()
     MIGRATIONLINE = auto()
 
-    # Control Flow
+    # ۱.۳. توکن‌های کنترل جریان، توابع و خطاها {#1abc9c, 25}
+    # جریان‌های کنترل و حلقه‌ها (Control Flow)
     HUNT = auto()
     STALK = auto()
     FLEE = auto()
@@ -73,70 +98,76 @@ class TokenType(Enum):
     TRAP = auto()
     LEAP = auto()
 
-    # Subprograms / Functions
+    # زیربرنامه‌ها و رفتارهای گله‌ای (Functions)
     PACK = auto()
     SCENT = auto()
     FETCH = auto()
 
-    # Exception Handling
+    # مدیریت استثنائات و کمین‌ها (Exception Handling)
     VENTURE = auto()
     AMBUSH = auto()
     SHELTER = auto()
 
-    # I/O Operations
+    # ۱.۴. توکن‌های عملگرها، مقایسه‌ها و لیترال‌ها {#e67e22, 34}
+    # عملیات ورودی و خروجی صوتی (I/O Operations)
     CHIRP = auto()
     ROAR = auto()
     SNIFF = auto()
     LISTEN = auto()
 
-    # Arithmetic & Type Cast Operators
-    BREED = auto()            # +
-    GRAZE = auto()            # -
-    SWARM_OP = auto()         # 'swarm' (*)
-    SHARE = auto()            # /
-    LEFTOVER = auto()         # %
-    EVOLVE = auto()           # ^
-    ABSORB = auto()           # Food chain type casting
+    # عملگرهای محاسباتی و تبدیل نژاد (Arithmetic & Type Cast)
+    BREED = auto()
+    GRAZE = auto()
+    SWARM_OP = auto()
+    SHARE = auto()
+    LEFTOVER = auto()
+    EVOLVE = auto()
+    ABSORB = auto()
 
-    # Relational & Logical Operators
-    TWINS = auto()            # ==
-    STRANGERS = auto()        # !=
-    ALPHA = auto()            # >
-    PREY = auto()             # <
-    ALPHA_OR_TWIN = auto()    # >=
-    PREY_OR_TWIN = auto()     # <=
-    PACK_WITH = auto()        # &&
-    EITHER_PATH = auto()      # ||
-    INVERT = auto()           # !
+    # عملگرهای مقایسه‌ای و منطقی (Relational & Logical Operators)
+    TWINS = auto()
+    STRANGERS = auto()
+    ALPHA = auto()
+    PREY = auto()
+    ALPHA_OR_TWIN = auto()
+    PREY_OR_TWIN = auto()
+    PACK_WITH = auto()
+    EITHER_PATH = auto()
+    INVERT = auto()
 
-    # Literals
+    # لیترال‌ها و مقادیر عینی (Literals)
     INT_LIT = auto()
     FLOAT_LIT = auto()
     STRING_LIT = auto()
     CHAR_LIT = auto()
-    AWAKE = auto()            # True
-    ASLEEP = auto()           # False
+    AWAKE = auto()
+    ASLEEP = auto()
 
-    # Identifiers
+    # ۱.۵. توکن‌های شناسه‌ها، علائم نگارشی و انتهای فایل {#2ecc71, 16}
+    # شناسه‌های دلخواه و نام متغیرها
     IDENTIFIER = auto()
 
-    # Punctuation
-    LPAREN = auto()           # (
-    RPAREN = auto()           # )
-    LBRACE = auto()           # {
-    RBRACE = auto()           # }
-    LBRACKET = auto()         # [
-    RBRACKET = auto()         # ]
-    COMMA = auto()            # ,
-    COLON = auto()            # :
-    DOT = auto()              # .
+    # علائم نگارشی و پرانتزگذاری (Punctuation)
+    LPAREN = auto()
+    RPAREN = auto()
+    LBRACE = auto()
+    RBRACE = auto()
+    LBRACKET = auto()
+    RBRACKET = auto()
+    COMMA = auto()
+    COLON = auto()
+    DOT = auto()
 
-    # End of File
+    # نشانگر انتهای فایل کد منبع
     EOF = auto()
+# ==========================================
 
-
+# ۲. جدول واژگان و کلمات کلیدی رسمی بیشه (Keywords Mapping) {#3498db, 89}
+# ==========================================
+# جدول نگاشت کلمات کلیدی متنی به انواع توکن‌ها جهت تشخیص سریع در اسکنر لغوی
 KEYWORDS: Dict[str, TokenType] = {
-    # KW_LIFE
+    # ۲.۱. واژگان زیستی و گونه‌های داده‌ای اولیه {#fa0, 24}
+    # کلمات کلیدی چرخه حیات و تنظیمات
     "Sunrise": TokenType.SUNRISE,
     "Sunset": TokenType.SUNSET,
     "birth": TokenType.BIRTH,
@@ -149,7 +180,7 @@ KEYWORDS: Dict[str, TokenType] = {
     "Foggy": TokenType.FOGGY,
     "Stormy": TokenType.STORMY,
     "Migratory": TokenType.MIGRATORY,
-    # KW_TYPE
+    # کلمات کلیدی انواع اولیه
     "Elephant": TokenType.ELEPHANT,
     "Ant": TokenType.ANT,
     "Parrot": TokenType.PARROT,
@@ -159,13 +190,15 @@ KEYWORDS: Dict[str, TokenType] = {
     "Sloth": TokenType.SLOTH,
     "Bear": TokenType.BEAR,
     "Fossil": TokenType.FOSSIL,
-    # KW_COLL
+
+    # ۲.۲. واژگان مجموعه‌ها و ساختارهای کنترلی {#1abc9c, 21}
+    # کلمات کلیدی ساختارهای مجموعه
     "Hive": TokenType.HIVE,
     "Swarm": TokenType.SWARM_TYPE,
     "SpiderWeb": TokenType.SPIDERWEB,
     "Anthill": TokenType.ANTHILL,
     "MigrationLine": TokenType.MIGRATIONLINE,
-    # KW_FLOW
+    # کلمات کلیدی ساختارهای کنترلی
     "hunt": TokenType.HUNT,
     "stalk": TokenType.STALK,
     "flee": TokenType.FLEE,
@@ -179,20 +212,24 @@ KEYWORDS: Dict[str, TokenType] = {
     "step": TokenType.STEP,
     "trap": TokenType.TRAP,
     "leap": TokenType.LEAP,
-    # KW_FUNC
+
+    # ۲.۳. واژگان توابع، کمین‌ها و دستورات ورودی و خروجی {#e67e22, 14}
+    # کلمات کلیدی توابع گله‌ای
     "pack": TokenType.PACK,
     "scent": TokenType.SCENT,
     "fetch": TokenType.FETCH,
-    # KW_EXCP
+    # کلمات کلیدی بلوک‌های کمین خطا
     "venture": TokenType.VENTURE,
     "ambush": TokenType.AMBUSH,
     "shelter": TokenType.SHELTER,
-    # KW_IO
+    # کلمات کلیدی دستورات ورودی و خروجی
     "chirp": TokenType.CHIRP,
     "roar": TokenType.ROAR,
     "sniff": TokenType.SNIFF,
     "listen": TokenType.LISTEN,
-    # OP_ARITH
+
+    # ۲.۴. واژگان عملگرهای محاسباتی، روابط و ثوابت بوقلمونی {#2ecc71, 22}
+    # عملگرهای محاسباتی و زیستی
     "breed": TokenType.BREED,
     "graze": TokenType.GRAZE,
     "swarm": TokenType.SWARM_OP,
@@ -200,7 +237,7 @@ KEYWORDS: Dict[str, TokenType] = {
     "leftover": TokenType.LEFTOVER,
     "evolve": TokenType.EVOLVE,
     "absorb": TokenType.ABSORB,
-    # OP_LOGIC
+    # عملگرهای منطقی و روابط شروط
     "twins": TokenType.TWINS,
     "strangers": TokenType.STRANGERS,
     "alpha": TokenType.ALPHA,
@@ -210,13 +247,17 @@ KEYWORDS: Dict[str, TokenType] = {
     "packWith": TokenType.PACK_WITH,
     "eitherPath": TokenType.EITHER_PATH,
     "invert": TokenType.INVERT,
-    # Boolean Literals
+    # مقادیر ثابت منطقی بوقلمونی
     "Awake": TokenType.AWAKE,
     "Asleep": TokenType.ASLEEP,
 }
+# ==========================================
 
-
+# ۳. نگاشت توکن‌ها به دسته‌بندی‌های کلان و مجموعه‌های نوع (Category Maps & Type Sets) {#e67e22, 130}
+# ==========================================
+# جدول نگاشت نوع توکن به طبقه‌بندی کلان جهت استفاده در جدول بازرسی فاز ۱
 TOKEN_CATEGORY_MAP: Dict[TokenType, TokenCategory] = {
+    # چرخه حیات
     TokenType.SUNRISE: TokenCategory.KW_LIFE,
     TokenType.SUNSET: TokenCategory.KW_LIFE,
     TokenType.BIRTH: TokenCategory.KW_LIFE,
@@ -230,6 +271,7 @@ TOKEN_CATEGORY_MAP: Dict[TokenType, TokenCategory] = {
     TokenType.STORMY: TokenCategory.KW_LIFE,
     TokenType.MIGRATORY: TokenCategory.KW_LIFE,
 
+    # انواع داده اولیه
     TokenType.ELEPHANT: TokenCategory.KW_TYPE,
     TokenType.ANT: TokenCategory.KW_TYPE,
     TokenType.PARROT: TokenCategory.KW_TYPE,
@@ -240,12 +282,14 @@ TOKEN_CATEGORY_MAP: Dict[TokenType, TokenCategory] = {
     TokenType.BEAR: TokenCategory.KW_TYPE,
     TokenType.FOSSIL: TokenCategory.KW_TYPE,
 
+    # ساختارهای داده
     TokenType.HIVE: TokenCategory.KW_COLL,
     TokenType.SWARM_TYPE: TokenCategory.KW_COLL,
     TokenType.SPIDERWEB: TokenCategory.KW_COLL,
     TokenType.ANTHILL: TokenCategory.KW_COLL,
     TokenType.MIGRATIONLINE: TokenCategory.KW_COLL,
 
+    # کنترل جریان
     TokenType.HUNT: TokenCategory.KW_FLOW,
     TokenType.STALK: TokenCategory.KW_FLOW,
     TokenType.FLEE: TokenCategory.KW_FLOW,
@@ -260,19 +304,23 @@ TOKEN_CATEGORY_MAP: Dict[TokenType, TokenCategory] = {
     TokenType.TRAP: TokenCategory.KW_FLOW,
     TokenType.LEAP: TokenCategory.KW_FLOW,
 
+    # توابع
     TokenType.PACK: TokenCategory.KW_FUNC,
     TokenType.SCENT: TokenCategory.KW_FUNC,
     TokenType.FETCH: TokenCategory.KW_FUNC,
 
+    # استثنائات
     TokenType.VENTURE: TokenCategory.KW_EXCP,
     TokenType.AMBUSH: TokenCategory.KW_EXCP,
     TokenType.SHELTER: TokenCategory.KW_EXCP,
 
+    # ورودی و خروجی
     TokenType.CHIRP: TokenCategory.KW_IO,
     TokenType.ROAR: TokenCategory.KW_IO,
     TokenType.SNIFF: TokenCategory.KW_IO,
     TokenType.LISTEN: TokenCategory.KW_IO,
 
+    # محاسباتی
     TokenType.BREED: TokenCategory.OP_ARITH,
     TokenType.GRAZE: TokenCategory.OP_ARITH,
     TokenType.SWARM_OP: TokenCategory.OP_ARITH,
@@ -281,6 +329,7 @@ TOKEN_CATEGORY_MAP: Dict[TokenType, TokenCategory] = {
     TokenType.EVOLVE: TokenCategory.OP_ARITH,
     TokenType.ABSORB: TokenCategory.OP_ARITH,
 
+    # منطقی
     TokenType.TWINS: TokenCategory.OP_LOGIC,
     TokenType.STRANGERS: TokenCategory.OP_LOGIC,
     TokenType.ALPHA: TokenCategory.OP_LOGIC,
@@ -291,6 +340,7 @@ TOKEN_CATEGORY_MAP: Dict[TokenType, TokenCategory] = {
     TokenType.EITHER_PATH: TokenCategory.OP_LOGIC,
     TokenType.INVERT: TokenCategory.OP_LOGIC,
 
+    # لیترال‌ها
     TokenType.INT_LIT: TokenCategory.LITERAL,
     TokenType.FLOAT_LIT: TokenCategory.LITERAL,
     TokenType.STRING_LIT: TokenCategory.LITERAL,
@@ -298,8 +348,10 @@ TOKEN_CATEGORY_MAP: Dict[TokenType, TokenCategory] = {
     TokenType.AWAKE: TokenCategory.LITERAL,
     TokenType.ASLEEP: TokenCategory.LITERAL,
 
+    # شناسه‌ها
     TokenType.IDENTIFIER: TokenCategory.IDENT,
 
+    # علائم نگارشی
     TokenType.LPAREN: TokenCategory.PUNCT,
     TokenType.RPAREN: TokenCategory.PUNCT,
     TokenType.LBRACE: TokenCategory.PUNCT,
@@ -310,10 +362,11 @@ TOKEN_CATEGORY_MAP: Dict[TokenType, TokenCategory] = {
     TokenType.COLON: TokenCategory.PUNCT,
     TokenType.DOT: TokenCategory.PUNCT,
 
+    # پایان فایل
     TokenType.EOF: TokenCategory.EOF,
 }
 
-
+# بهینه‌سازی بررسی نوع‌ها در پارسر: استفاده از مجموعه ست برای جستجوی O(1) در اعلان متغیرها و بازگشت توابع
 TYPE_TOKEN_TYPES = {
     TokenType.ELEPHANT,
     TokenType.ANT,
@@ -330,19 +383,30 @@ TYPE_TOKEN_TYPES = {
     TokenType.ANTHILL,
     TokenType.MIGRATIONLINE,
 }
+# ==========================================
 
-
+# ۴. ساختار تغییرناپذیر توکن نهایی و متادیتای موقعیت مکانی (Token Dataclass) {#1abc9c, 24}
+# ==========================================
 @dataclass(frozen=True)
 class Token:
+    """
+    ساختار داده‌ای تغییرناپذیر برای نگهداری مشخصات توکن‌های اسکن‌شده.
+    قفل‌سازی مشخصات با frozen=True: پیشگیری از تغییرات تصادفی در خط لوله‌های بعدی
+    """
+    # ۴.۱. فیلدهای داده‌ای و موقعیت مکانی توکن {#fa0, 6}
     type: TokenType
     lexeme: str
     literal: Any
     line: int
     column: int
 
+    # ۴.۲. دسته‌بندی استخراجی و نمایش استاندارد رشته‌ای {#95c, 8}
     @property
     def category(self) -> TokenCategory:
+        # استخراج بی‌درنگ دسته‌بندی توکن: رجوع به جدول نگاشت بدون تکرار فیلد در حافظه
         return TOKEN_CATEGORY_MAP.get(self.type, TokenCategory.IDENT)
 
     def __repr__(self) -> str:
+        # نمایش استاندارد جهت دیباگ در ترمینال: قالب‌بندی خوانا برای بازرس فاز ۱
         return f"Token({self.type.name}, {self.lexeme!r}, line={self.line}, col={self.column})"
+# ==========================================

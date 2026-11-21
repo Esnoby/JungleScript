@@ -1,10 +1,15 @@
+# ۰. معرفی ماژول، بارگذاری گره‌ها و توابع ناوبری و مصرف توکن‌ها (Parser Setup & Navigation) {#2ecc71, 109}
+# ==========================================
 """
 JungleScript (بیشه) - Phase 2: Syntax Analyzer (Recursive Descent Parser)
 Maps the extended BNF grammar of JungleScript directly to recursive descent methods
 and constructs the Abstract Syntax Tree (AST).
 """
 
+# تعاریف نوع‌های ایستا برای لیست‌ها، گزینه‌های تهی و تاپل‌ها
 from typing import List, Optional, Tuple
+
+# گره‌های مختلف درخت نحو انتزاعی فاز ۲ جهت نمونه‌سازی در متدهای پارسر
 from .ast_nodes import (
     AmbushClause,
     ArrayLiteralNode,
@@ -38,53 +43,62 @@ from .ast_nodes import (
     WeatherPragmaNode,
     WhileNode,
 )
+# خطای گیر افتادن در تله شکارچی برای انحراف از قواعد گرامری زبان بیشه
 from .errors import PoacherTrapError
+# تعاریف توکن‌ها و واژگان زبان بیشه
 from .tokens import TYPE_TOKEN_TYPES, Token, TokenType
 
 
 class Parser:
     """
-    Phase 2: Recursive Descent Parser (پارسر کاهش فرودی) for JungleScript (بیشه).
+    تحلیل‌گر نحوی فاز ۲ به روش کاهش فرودی بازگشتی (Recursive Descent) برای بیشه.
+    ترسیم قواعد زبان بر متدهای مجزا و تبدیل توکن‌های خطی به ساختار درختی AST
     """
 
+    # ۰.۱. سازنده پارسر و متدهای پایش توکن‌ها بدون پیشروی {#fa0, 26}
     def __init__(self, tokens: List[Token], require_sunrise: bool = False) -> None:
         self.tokens = tokens
         self.current = 0
         self.require_sunrise = require_sunrise
 
-    # ========================================================================
-    # Token Navigation Helpers
-    # ========================================================================
-
     def _peek(self, offset: int = 0) -> Token:
+        # نگاه به توکن بدون پیشروی: بازگرداندن توکن EOF در صورت خروج از محدوده
         idx = self.current + offset
         if 0 <= idx < len(self.tokens):
             return self.tokens[idx]
-        return self.tokens[-1]  # EOF
+        return self.tokens[-1]
 
     def _previous(self) -> Token:
+        # دریافت آخرین توکن مصرف‌شده
         return self.tokens[self.current - 1]
 
     def _is_at_end(self) -> bool:
+        # بررسی رسیدن به نشانه پایان فایل (EOF)
         return self._peek().type == TokenType.EOF
 
     def _check(self, *types: TokenType) -> bool:
+        # سنجش نوع توکن فعلی بدون مصرف آن
         if self._is_at_end():
             return False
         return self._peek().type in types
 
+    # ۰.۲. متدهای تطبیق و پیشروی در توکن‌ها (_match و _advance) {#95c, 13}
     def _match(self, *types: TokenType) -> bool:
+        # تطبیق و مصرف توکن در صورت همخوانی با یکی از نوع‌های مجاز
         if self._check(*types):
             self._advance()
             return True
         return False
 
     def _advance(self) -> Token:
+        # گامی به جلو در توکن‌ها و بازگرداندن توکن ردشده
         if not self._is_at_end():
             self.current += 1
         return self._previous()
 
+    # ۰.۳. متد مصرف اجباری توکن همراه با پرتاب خطای تله شکارچی (_consume) {#1abc9c, 10}
     def _consume(self, token_type: TokenType, error_detail: str) -> Token:
+        """مصرف اجباری توکن معین و پرتاب PoacherTrapError در صورت عدم تطابق."""
         if self._check(token_type):
             return self._advance()
         tok = self._peek()
@@ -93,21 +107,24 @@ class Parser:
             column=tok.column,
             detail=f"{error_detail} (توکن دریافتی: '{tok.lexeme or 'EOF'}')",
         )
+# ==========================================
 
-    # ========================================================================
-    # Top-Level Program Rule
-    # <Program> ::= (<WeatherPragma> | <SafariImport>)* "Sunrise" <StatementList> "Sunset"
-    # ========================================================================
-
+# ۱. گرامر سطح بالای برنامه و چرخه طلوع و غروب خورشید (Program Lifecycle Rules) {#3498db, 83}
+# ==========================================
     def parse(self) -> ProgramNode:
         return self.parseProgram()
 
     def parseProgram(self) -> ProgramNode:
+        """
+        قاعده کلان کل برنامه از طلوع تا غروب خورشید:
+        <Program> ::= (<WeatherPragma> | <SafariImport>)* "Sunrise" <StatementList> "Sunset"
+        """
+        # ۱.۱. پارس پراگماهای آب‌وهوا و مناطق سافاری قبل از طلوع {#fa0, 15}
         weather_mode = "Sunny"
         imports: List[SafariImportNode] = []
         statements: List[StmtNode] = []
 
-        # Allow Weather pragmas and safari imports before Sunrise
+        # پذیرش پراگماهای آب‌وهوا و واردسازی سافاری قبل از آغاز طلوع خورشید
         while self._check(TokenType.WEATHER, TokenType.SAFARI, TokenType.EXPLORE):
             if self._check(TokenType.WEATHER):
                 pragma = self.parseWeatherPragma()
@@ -118,12 +135,14 @@ class Parser:
                 imports.append(imp)
                 statements.append(imp)
 
+        # ۱.۲. بررسی و مصرف کلمه کلیدی آغازین طلوع خورشید (Sunrise) {#95c, 14}
         has_sunrise = False
         has_sunset = False
 
         if self._match(TokenType.SUNRISE):
             has_sunrise = True
         elif self.require_sunrise:
+            # الزام به طلوع خورشید در صورت فعال بودن پرچم ساختار سخت‌گیرانه
             tok = self._peek()
             raise PoacherTrapError(
                 line=tok.line,
@@ -131,7 +150,8 @@ class Parser:
                 detail="برنامه در بیشه باید با دستور 'Sunrise' (طلوع خورشید) آغاز شود.",
             )
 
-        # Parse statements until Sunset or EOF
+        # ۱.۳. پارس توالی دستورات تا مشاهده کلمه کلیدی Sunset {#1abc9c, 9}
+        # پارس و پیمایش دستورات تا مشاهده کلمه کلیدی Sunset یا رسیدن به انتهای فایل
         while not self._is_at_end() and not self._check(TokenType.SUNSET):
             stmt = self.parseStatement()
             if isinstance(stmt, WeatherPragmaNode):
@@ -140,6 +160,7 @@ class Parser:
                 imports.append(stmt)
             statements.append(stmt)
 
+        # ۱.۴. مصرف غروب خورشید، بررسی عدم حضور کدهای سرگردان و ساخت گره ریشه {#e67e22, 31}
         if has_sunrise:
             self._consume(
                 TokenType.SUNSET,
@@ -153,7 +174,7 @@ class Parser:
                 detail="دستور 'Sunset' بدون شروع با 'Sunrise' مشاهده شد.",
             )
 
-        # Check for trailing unexpected tokens after Sunset
+        # اعتبارسنجی عدم وجود دستورات سرگردان پس از غروب خورشید
         if not self._is_at_end():
             tok = self._peek()
             raise PoacherTrapError(
@@ -171,18 +192,20 @@ class Parser:
             has_sunrise=has_sunrise,
             has_sunset=has_sunset,
         )
+# ==========================================
 
-    # ========================================================================
-    # Statement Rules
-    # ========================================================================
-
+# ۲. تحلیل نحوی دستورات پایه، اقلیم، سافاری و اعلانات متغیرها (Basic Declarations & IO) {#9b59b6, 203}
+# ==========================================
+    # ۲.۱. تفکیک و هدایت انواع دستورات (parseStatement) {#fa0, 47}
     def parseStatementList(self, *stop_tokens: TokenType) -> List[StmtNode]:
+        """پارس توالی از دستورات تا رسیدن به یکی از نشانگرهای توقف یا پایان فایل."""
         stmts: List[StmtNode] = []
         while not self._is_at_end() and not self._check(*stop_tokens):
             stmts.append(self.parseStatement())
         return stmts
 
     def parseStatement(self) -> StmtNode:
+        """تشخیص و هدایت شاخه گرامری مناسب بر اساس توکن آغازین دستور."""
         tok = self._peek()
 
         if self._check(TokenType.WEATHER):
@@ -218,10 +241,12 @@ class Parser:
         if self._check(TokenType.LBRACE):
             return self.parseTerritoryBlock()
 
-        # Otherwise, parse assignment or expression statement
+        # هدایت به پارس انتساب یا دستورات بیانی
         return self.parseAssignmentOrExprStmt()
 
+    # ۲.۲. پارس تنظیمات اقلیمی، واردسازی سافاری و اعتبارسنجی نوع گونه {#1abc9c, 33}
     def parseWeatherPragma(self) -> WeatherPragmaNode:
+        """پارس دستور تنظیم آب‌وهوا: Weather (Sunny | Foggy | Stormy)."""
         w_tok = self._consume(TokenType.WEATHER, "منتظر کلیدواژه 'Weather' بودیم.")
         if self._match(TokenType.SUNNY, TokenType.FOGGY, TokenType.STORMY):
             mode_tok = self._previous()
@@ -234,7 +259,8 @@ class Parser:
         )
 
     def parseSafariImport(self) -> SafariImportNode:
-        s_tok = self._advance()  # safari or explore
+        """پارس دستور ورود به منطقه سافاری: (safari | explore) IDENTIFIER."""
+        s_tok = self._advance()
         zone_tok = self._consume(
             TokenType.IDENTIFIER,
             "پس از دستور 'safari'/'explore' نام منطقه زیستی (مانند RiverZone، SkyZone، DeepCave) الزامی است.",
@@ -242,6 +268,7 @@ class Parser:
         return SafariImportNode(zone_name=zone_tok.lexeme, line=s_tok.line, column=s_tok.column)
 
     def parseType(self) -> str:
+        """استخراج نام یکی از گونه‌های رسمی زبان بیشه."""
         if self._check(*TYPE_TOKEN_TYPES):
             return self._advance().lexeme
         tok = self._peek()
@@ -251,10 +278,9 @@ class Parser:
             detail=f"منتظر نام یک گونه زیستی معتبر (مانند Elephant، Ant، Parrot، ...) بودیم، اما '{tok.lexeme}' یافت شد.",
         )
 
+    # ۲.۳. پارس تولد گونه، انتساب یا انقراض دستی (VarDecl & Assignment) {#e67e22, 70}
     def parseVarDecl(self) -> VarDeclNode:
-        """
-        <VarDecl> ::= ("Migratory")? "birth" ("Migratory")? <Type> (<Type>)? IDENTIFIER ("feed" <Expression>)?
-        """
+        """پارس تعریف متغیر: ('Migratory')? 'birth' ('Migratory')? Type (Type)? IDENTIFIER ('feed' Expr)?."""
         start_tok = self._peek()
         is_migratory = False
 
@@ -270,7 +296,7 @@ class Parser:
         is_constant = var_type == "Bear"
         underlying_type: Optional[str] = None
 
-        # Allow optional explicit subtype for Bear: e.g. `birth Bear Elephant maxLimit feed 100`
+        # پشتیبانی از نوع زیرین صریح برای خرس: مانند birth Bear Elephant maxLimit
         if is_constant and self._check(*TYPE_TOKEN_TYPES):
             underlying_type = self.parseType()
 
@@ -295,6 +321,7 @@ class Parser:
         )
 
     def parseExtinctStmt(self) -> ExtinctNode:
+        """پارس دستور انقراض دستی: extinct IDENTIFIER."""
         tok = self._consume(TokenType.EXTINCT, "منتظر کلیدواژه 'extinct' بودیم.")
         ident = self._consume(
             TokenType.IDENTIFIER,
@@ -303,6 +330,7 @@ class Parser:
         return ExtinctNode(name=ident.lexeme, line=tok.line, column=tok.column)
 
     def parseAssignmentOrExprStmt(self) -> StmtNode:
+        """تشخیص تمایز میان تغذیه مجدد (feed) و عبارت ساده اجرایی."""
         expr = self.parseExpression()
         if self._match(TokenType.FEED):
             feed_tok = self._previous()
@@ -321,12 +349,9 @@ class Parser:
             )
         return ExprStmtNode(line=expr.line, column=expr.column, expr=expr)
 
+    # ۲.۴. پارس دستورات تعاملی صوتی و بلوک‌های قلمرو محلی (IO & Territory) {#2ecc71, 47}
     def parseIOStmt(self) -> IOStmtNode:
-        """
-        <IOStmt> ::= "chirp" "(" <ExprList> ")"
-                   | "roar" "(" <ExprList> ")"
-                   | ("sniff" | "listen") "(" IDENTIFIER ")"
-        """
+        """پارس دستورات صوتی خروجی chirp/roar یا ورودی sniff/listen."""
         io_tok = self._advance()
         kind = io_tok.lexeme
         self._consume(TokenType.LPAREN, f"پس از دستور '{kind}' منتظر '(' بودیم.")
@@ -360,23 +385,25 @@ class Parser:
         )
 
     def parseTerritoryBlock(self) -> TerritoryBlockNode:
+        """پارس بلوک محلی مستقل قلمرو: { ... }."""
         lbrace = self._consume(TokenType.LBRACE, "منتظر ورود به قلمرو '{' بودیم.")
         stmts = self.parseStatementList(TokenType.RBRACE)
         self._consume(TokenType.RBRACE, "منتظر خروج از غار/قلمرو '}' بودیم.")
         return TerritoryBlockNode(line=lbrace.line, column=lbrace.column, statements=stmts)
 
     def _parseBracedStatements(self, context_msg: str) -> List[StmtNode]:
+        """کمکی برای مصرف دستورات درون دو آکولاد { ... } همراه با پیام متنی خطا."""
         self._consume(TokenType.LBRACE, f"منتظر شروع بلوک '{{' در {context_msg} بودیم.")
         stmts = self.parseStatementList(TokenType.RBRACE)
         self._consume(TokenType.RBRACE, "منتظر خروج از غار '}' بودیم.")
         return stmts
+# ==========================================
 
+# ۳. تحلیل نحوی ساختارهای شرطی، چهارراه‌ها، حلقه‌ها و توابع گله‌ای (Control Flow & Functions) {#e67e22, 205}
+# ==========================================
+    # ۳.۱. پارس ساختار تصمیم‌گیری شکار و چهارراه‌ها (hunt & crossroads) {#fa0, 64}
     def parseIfStmt(self) -> IfNode:
-        """
-        <IfStmt> ::= "hunt" "(" <Expression> ")" "{" <StatementList> "}"
-                     (<StalkList>)?
-                     ("flee" "{" <StatementList> "}")?
-        """
+        """پارس ساختار تصمیم‌گیری شکار: hunt (cond) { ... } (stalk)* (flee)?"""
         hunt_tok = self._consume(TokenType.HUNT, "منتظر کلیدواژه 'hunt' بودیم.")
         self._consume(TokenType.LPAREN, "پس از 'hunt' منتظر '(' برای نوشتن شرط شکار بودیم.")
         condition = self.parseExpression()
@@ -405,12 +432,7 @@ class Parser:
         )
 
     def parseCrossroadsStmt(self) -> CrossroadsNode:
-        """
-        <CrossroadsStmt> ::= "crossroads" "(" <Expression> ")" "{"
-                             ("trail" <Expression> "{" <StatementList> "}")*
-                             ("wilderness" "{" <StatementList> "}")?
-                             "}"
-        """
+        """پارس چهارراه انشعابی: crossroads (expr) { (trail val { ... })* (wilderness { ... })? }."""
         cr_tok = self._consume(TokenType.CROSSROADS, "منتظر کلیدواژه 'crossroads' بودیم.")
         self._consume(TokenType.LPAREN, "پس از 'crossroads' منتظر '(' بودیم.")
         expr = self.parseExpression()
@@ -444,10 +466,9 @@ class Parser:
             wilderness_branch=wilderness_branch,
         )
 
+    # ۳.۲. پارس حلقه‌های تعقیب شرطی و مهاجرت شمارشی (chase & migrate) {#95c, 41}
     def parseWhileStmt(self) -> WhileNode:
-        """
-        <WhileStmt> ::= "chase" "(" <Expression> ")" "{" <StatementList> "}"
-        """
+        """پارس حلقه تعقیب شرطی: chase (condition) { ... }."""
         chase_tok = self._consume(TokenType.CHASE, "منتظر کلیدواژه 'chase' بودیم.")
         self._consume(TokenType.LPAREN, "پس از 'chase' منتظر '(' برای شرط تعقیب بودیم.")
         condition = self.parseExpression()
@@ -461,9 +482,7 @@ class Parser:
         )
 
     def parseMigrateStmt(self) -> MigrateNode:
-        """
-        <MigrateStmt> ::= "migrate" IDENTIFIER "from" <Expression> "to" <Expression> ("step" <Expression>)? "{" <StatementList> "}"
-        """
+        """پارس حلقه شمارشی مهاجرت: migrate iter from start to end (step s)? { ... }."""
         mig_tok = self._consume(TokenType.MIGRATE, "منتظر کلیدواژه 'migrate' بودیم.")
         iter_tok = self._consume(
             TokenType.IDENTIFIER,
@@ -489,11 +508,9 @@ class Parser:
             body=body,
         )
 
+    # ۳.۳. پارس توابع گله‌ای و بازگردانی صید (pack & fetch) {#1abc9c, 46}
     def parseFuncDecl(self) -> FuncDeclNode:
-        """
-        <FuncDecl>  ::= "pack" <Type> IDENTIFIER "(" <ParamList> ")" "{" <StatementList> "}"
-        <ParamList> ::= "scent" <Type> IDENTIFIER ("," "scent" <Type> IDENTIFIER)* | ε
-        """
+        """پارس تعریف رفتار گله‌ای: pack ReturnType name (scent Type p1, ...) { ... }."""
         pack_tok = self._consume(TokenType.PACK, "منتظر کلیدواژه 'pack' برای تعریف گله/تابع بودیم.")
         return_type = self.parseType()
         func_name_tok = self._consume(
@@ -531,19 +548,16 @@ class Parser:
         )
 
     def parseReturnStmt(self) -> ReturnNode:
+        """پارس بازگرداندن صید: fetch (expr)?."""
         fetch_tok = self._consume(TokenType.FETCH, "منتظر کلیدواژه 'fetch' بودیم.")
-        # Check if fetch has an expression or is at end of block
         if self._check(TokenType.RBRACE, TokenType.SUNSET):
             return ReturnNode(line=fetch_tok.line, column=fetch_tok.column, value=None)
         val = self.parseExpression()
         return ReturnNode(line=fetch_tok.line, column=fetch_tok.column, value=val)
 
+    # ۳.۴. پارس ماجراجویی پرخطر، کمینگاه‌ها و پناهگاه (venture, ambush, shelter) {#2ecc71, 48}
     def parseExceptionStmt(self) -> VentureNode:
-        """
-        <ExceptionStmt> ::= "venture" "{" <StatementList> "}"
-                            ("ambush" ("(" IDENTIFIER (IDENTIFIER)? ")")? "{" <StatementList> "}")+
-                            ("shelter" "{" <StatementList> "}")?
-        """
+        """پارس ساختار ماجراجویی پرخطر: venture { ... } (ambush { ... })+ (shelter { ... })?."""
         ven_tok = self._consume(TokenType.VENTURE, "منتظر کلیدواژه 'venture' بودیم.")
         try_block = self._parseBracedStatements("بلوک 'venture'")
 
@@ -590,15 +604,16 @@ class Parser:
             ambush_clauses=ambush_clauses,
             shelter_block=shelter_block,
         )
+# ==========================================
 
-    # ========================================================================
-    # Expression Precedence Hierarchy (BNF Expressions)
-    # ========================================================================
-
+# ۴. سلسله‌مراتب اولویت عبارات، عملگرها و فراخوانی‌ها (Expression Precedence & Primaries) {#1abc9c, 265}
+# ==========================================
+    # ۴.۱. سطوح اولویت عبارات منطقی، مقایسه‌ای و برابری {#fa0, 68}
     def parseExpression(self) -> ExprNode:
         return self.parseLogicOr()
 
     def parseLogicOr(self) -> ExprNode:
+        """سطح اولویت منطقی: eitherPath (||)."""
         expr = self.parseLogicAnd()
         while self._match(TokenType.EITHER_PATH):
             op_tok = self._previous()
@@ -613,6 +628,7 @@ class Parser:
         return expr
 
     def parseLogicAnd(self) -> ExprNode:
+        """سطح اولویت منطقی: packWith (&&)."""
         expr = self.parseEquality()
         while self._match(TokenType.PACK_WITH):
             op_tok = self._previous()
@@ -627,6 +643,7 @@ class Parser:
         return expr
 
     def parseEquality(self) -> ExprNode:
+        """سطح اولویت برابری: twins (==) و strangers (!=)."""
         expr = self.parseRelational()
         while self._match(TokenType.TWINS, TokenType.STRANGERS):
             op_tok = self._previous()
@@ -641,6 +658,7 @@ class Parser:
         return expr
 
     def parseRelational(self) -> ExprNode:
+        """سطح اولویت مقایسه‌ای: alpha (>)، prey (<)، alphaOrTwin (>=) و preyOrTwin (<=)."""
         expr = self.parseAdditive()
         while self._match(
             TokenType.ALPHA,
@@ -659,7 +677,9 @@ class Parser:
             )
         return expr
 
+    # ۴.۲. سطوح اولویت عملگرهای حسابی، ضرب، تقسیم و توان {#95c, 45}
     def parseAdditive(self) -> ExprNode:
+        """سطح اولویت جمع و تفریق: breed (+) و graze (-)."""
         expr = self.parseMultiplicative()
         while self._match(TokenType.BREED, TokenType.GRAZE):
             op_tok = self._previous()
@@ -674,6 +694,7 @@ class Parser:
         return expr
 
     def parseMultiplicative(self) -> ExprNode:
+        """سطح اولویت ضرب و تقسیم: swarm (*)، share (/) و leftover (%)."""
         expr = self.parsePower()
         while self._match(TokenType.SWARM_OP, TokenType.SHARE, TokenType.LEFTOVER):
             op_tok = self._previous()
@@ -688,6 +709,7 @@ class Parser:
         return expr
 
     def parsePower(self) -> ExprNode:
+        """سطح اولویت توان: evolve (^)."""
         expr = self.parseUnary()
         while self._match(TokenType.EVOLVE):
             op_tok = self._previous()
@@ -701,7 +723,9 @@ class Parser:
             )
         return expr
 
+    # ۴.۳. عملگرهای یگانی و پسوندی فراخوانی، اندیس و دات {#e67e22, 61}
     def parseUnary(self) -> ExprNode:
+        """عملگرهای یگانی: invert (!)، absorb و منفی/graze (-)."""
         if self._match(TokenType.INVERT, TokenType.ABSORB, TokenType.GRAZE):
             op_tok = self._previous()
             op_name = "graze" if op_tok.lexeme == "-" else op_tok.lexeme
@@ -715,6 +739,7 @@ class Parser:
         return self.parsePostfix()
 
     def parsePostfix(self) -> ExprNode:
+        """عملگرهای پسوندی: فراخوانی با پرانتز ()، اندیس کروشه [] و ویژگی دات ."""
         expr = self.parsePrimary()
         while True:
             if self._match(TokenType.LPAREN):
@@ -743,7 +768,6 @@ class Parser:
                 )
             elif self._match(TokenType.DOT):
                 dot_tok = self._previous()
-                # Allow identifiers or keywords used as method names (like `share`, `trap`, etc.)
                 if self._check(TokenType.IDENTIFIER) or self._peek().lexeme.isidentifier():
                     member_tok = self._advance()
                 else:
@@ -761,7 +785,9 @@ class Parser:
                 break
         return expr
 
+    # ۴.۴. عبارات اولیه، لیترال‌ها، کندو و تار عنکبوت (parsePrimary) {#2ecc71, 85}
     def parsePrimary(self) -> ExprNode:
+        """عبارات اولیه، لیترال‌ها، شناسه‌ها و مقادیر مستقیم مجموعه‌ها."""
         tok = self._peek()
 
         if self._match(TokenType.INT_LIT):
@@ -793,7 +819,7 @@ class Parser:
         if self._match(TokenType.IDENTIFIER):
             return IdentifierNode(line=tok.line, column=tok.column, name=tok.lexeme)
 
-        # Allow collection type constructors in expressions: e.g. `Swarm(1, 2, 3)` or `SpiderWeb()`
+        # پشتیبانی از سازنده‌های مجموعه‌ها به عنوان شناسه: مانند Swarm(1, 2, 3)
         if self._check(
             TokenType.HIVE,
             TokenType.SWARM_TYPE,
@@ -804,7 +830,7 @@ class Parser:
             coll_tok = self._advance()
             return IdentifierNode(line=coll_tok.line, column=coll_tok.column, name=coll_tok.lexeme)
 
-        # Array / List literal: `[10, 20, 30]`
+        # لیترال کندو: [1, 2, 3]
         if self._match(TokenType.LBRACKET):
             elements: List[ExprNode] = []
             if not self._check(TokenType.RBRACKET):
@@ -816,7 +842,7 @@ class Parser:
             self._consume(TokenType.RBRACKET, "منتظر بستن کروشه کندو ']' بودیم.")
             return ArrayLiteralNode(line=tok.line, column=tok.column, elements=elements)
 
-        # Map / SpiderWeb literal: `{"k": v, ...}`
+        # لیترال تار عنکبوت: {"k": v, ...}
         if self._match(TokenType.LBRACE):
             pairs: List[Tuple[ExprNode, ExprNode]] = []
             if not self._check(TokenType.RBRACE):
@@ -834,7 +860,7 @@ class Parser:
             self._consume(TokenType.RBRACE, "منتظر بستن آکولاد '}' در تعریف تار عنکبوت بودیم.")
             return MapLiteralNode(line=tok.line, column=tok.column, pairs=pairs)
 
-        # Parenthesized expression: `(<Expression>)`
+        # عبارت محصور در پرانتز: (expr)
         if self._match(TokenType.LPAREN):
             expr = self.parseExpression()
             self._consume(TokenType.RPAREN, "منتظر بستن پرانتز ')' بودیم.")
@@ -845,3 +871,4 @@ class Parser:
             column=tok.column,
             detail=f"عبارت نامعتبر در خط {tok.line}؛ توکن غیرمنتظره '{tok.lexeme or 'EOF'}' مشاهده شد.",
         )
+# ==========================================

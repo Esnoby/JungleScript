@@ -1,12 +1,19 @@
+# ۰. معرفی ماژول، سیگنال‌های کنترلی درون‌برنامه و کلاس تابع گله‌ای (Interpreter Setup & Signals) {#2ecc71, 175}
+# ==========================================
 """
 JungleScript (بیشه) - Phase 4: AST Evaluator / Interpreter (مفسر و ارزیاب درخت نحو انتزاعی)
 Implements the Visitor pattern over AST nodes, Survival of the Fittest Garbage Collector,
 Food Chain Type Casting (`absorb`), Sloth Lazy Evaluation, and Weather Modes.
 """
 
+# تعامل با سیستم‌عامل و جریان‌های خروجی: دریافت ورودی و ارسال پیام به stdout/stderr
 import sys
+# تولید خودکار کلاس‌های داده‌ای: ساخت رکورد سبک برای نگهداری توابع کاربر
 from dataclasses import dataclass
+# اعتبارسنجی ایستا: تعیین تایپ‌های متدها، توابع بازگشتی و مجموعه‌ها
 from typing import Any, Callable, Dict, List, Optional, Set, TextIO
+
+# گره‌های نحو انتزاعی فاز ۲ برای پیمایش و اجرا در الگوی Visitor
 from .ast_nodes import (
     ArrayLiteralNode,
     AssignmentNode,
@@ -39,7 +46,9 @@ from .ast_nodes import (
     WeatherPragmaNode,
     WhileNode,
 )
+# شکل‌دهی متون فارسی جهت نمایش منظم و بدون قطعی در کنسول ویندوز
 from .bidi_support import reshape_persian_text
+# ساختارهای داده‌ای زیست‌محیطی و مقادیر پیش‌فرض
 from .builtins_zones import (
     JungleAnthill,
     JungleHive,
@@ -52,6 +61,7 @@ from .builtins_zones import (
     get_safari_zone_exports,
     infer_runtime_species,
 )
+# خطاهای زمان اجرای بیشه نظیر سیاه‌چاله حسابی، سقوط از پرتگاه و خرس خشمگین
 from .errors import (
     AngryBearError,
     CliffFallError,
@@ -65,23 +75,21 @@ from .errors import (
     UnregisteredSpeciesError,
     matches_error_type,
 )
+# جدول نمادها، قلمروها و قاعده زیستی شکار و جذب (absorb)
 from .symbol_table import SymbolEntry, TerritoryScope, can_absorb
 
 
-# ============================================================================
-# Internal Control-Flow Signals
-# ============================================================================
-
+# ۰.۱. تعریف سیگنال‌های کنترلی و ساختار تابع گله‌ای (Internal Control Signals & PackFunction) {#fa0, 0}
 class _TrapSignal(Exception):
-    """Internal signal for `trap` (break)."""
+    """سیگنال کنترل جریان داخلی برای دستور trap (معادل break)."""
 
 
 class _LeapSignal(Exception):
-    """Internal signal for `leap` (continue)."""
+    """سیگنال کنترل جریان داخلی برای دستور leap (معادل continue)."""
 
 
 class _FetchSignal(Exception):
-    """Internal signal for `fetch` (return)."""
+    """سیگنال کنترل جریان داخلی برای دستور fetch (معادل return)."""
 
     def __init__(self, value: Any) -> None:
         self.value = value
@@ -89,17 +97,16 @@ class _FetchSignal(Exception):
 
 @dataclass
 class PackFunction:
-    """Runtime representation of a user-defined `pack` function."""
+    """نمایانگر زمان اجرای یک گله (تابع) تعریف‌شده توسط کاربر با کلوژر قلمرو والد."""
 
     decl: FuncDeclNode
     closure_scope: TerritoryScope
 
 
 class Interpreter:
-    """
-    Phase 4: Visitor-based AST Evaluator & Runtime Environment for JungleScript (بیشه).
-    """
+    """مفسر فاز ۴ زبان بیشه مبتنی بر الگوی Visitor و مدیریت چرخه حیات با زباله‌روب بقای اصلح."""
 
+    # ۰.۲. سازنده مفسر و تنظیمات زیست‌محیطی (Interpreter Constructor & Environmental Config) {#95c, 39}
     def __init__(
         self,
         stdout: Optional[TextIO] = None,
@@ -139,7 +146,9 @@ class Interpreter:
 
         self._register_builtin_functions()
 
+    # ۰.۳. ثبت توابع توکار اولیه در قلمرو سراسری (Builtin Functions Registration) {#3498db, 26}
     def _register_builtin_functions(self) -> None:
+        """ثبت توابع توکار اجرایی در جدول نمادهای سراسری زمان اجرا."""
         builtins_map: Dict[str, Callable[..., Any]] = {
             "size": lambda x: len(x) if hasattr(x, "__len__") else 0,
             "length": lambda x: len(str(x)) if isinstance(x, str) else (len(x) if hasattr(x, "__len__") else 0),
@@ -164,13 +173,13 @@ class Interpreter:
                     value=fn,
                 )
             )
+# ==========================================
 
-    # ========================================================================
-    # Entry Point
-    # ========================================================================
-
+# ۱. چرخه اجرای برنامه، پاک‌سازی غروب آفتاب و زباله‌روب بقای اصلح (Lifecycle, Sunset & GC) {#3498db, 110}
+# ==========================================
+    # ۱.۱. اجرای برنامه و چرخه حیات اصلی (Program Interpretation Loop) {#fa0, 19}
     def interpret(self, program: ProgramNode) -> Dict[str, Any]:
-        """Executes a parsed ProgramNode and returns execution diagnostics."""
+        """اجرای گره ریشه برنامه و هدایت تمام دستورات به همراه بازگرداندن گزارش تشخیصی."""
         self.weather_mode = program.weather_mode
         try:
             for stmt in program.statements:
@@ -188,8 +197,9 @@ class Interpreter:
             "sunset_completed": self.sunset_completed,
         }
 
+    # ۱.۲. پاک‌سازی منابع در غروب آفتاب (Sunset Resource Cleanup) {#95c, 9}
     def _perform_sunset_cleanup(self) -> None:
-        """Releases resources and closes open files upon Sunset (غروب خورشید)."""
+        """آزادسازی خودکار منابع باز، بستن فایل‌ها و اتمام چرخه حیات با غروب آفتاب (Sunset)."""
         self.open_files_tracker.clear()
         self.sunset_completed = True
         if self.weather_mode == "Foggy":
@@ -197,16 +207,14 @@ class Interpreter:
             self.foggy_logs.append(msg)
             print(msg, file=self.stdout)
 
-    # ========================================================================
-    # Survival of the Fittest GC & Weather Foggy Hooks
-    # ========================================================================
-
+    # ۱.۳. مدیریت گام‌های اجرایی و پایش ردپای متغیرها (Step Management & Variable Tracking) {#2ecc71, 34}
     def _begin_step(self) -> None:
+        """آغاز یک گام اجرایی: پاک‌سازی ردپای متغیرهای لمس‌شده برای پایش گرسنگی."""
         self._touched_entries.clear()
         self._born_in_current_step.clear()
 
     def _end_step(self, stmt: StmtNode) -> None:
-        # Compound statements manage their own inner steps; only tick on atomic statements
+        """پایان گام اتمیک: افزایش گرسنگی متغیرهای بلااستفاده و ثبت لاگ مه آلود (Foggy)."""
         if isinstance(
             stmt,
             (
@@ -234,13 +242,12 @@ class Interpreter:
             self.foggy_logs.append(log_entry)
             print(log_entry, file=self.stdout)
 
+    # ۱.۴. موتور زباله‌روب بقای اصلح و اعمال انقراض (Survival of the Fittest GC Engine) {#e67e22, 42}
     def _tick_hunger_and_collect(self, current_line: int) -> None:
         """
-        Survival of the Fittest Garbage Collector (زباله‌روب بقای اصلح):
-        Increments hunger of unused creatures in the current active frame.
-        If a creature's hunger reaches `starvation_limit` (default 10), it goes extinct.
+        موتور زباله‌روب بقای اصلح (Survival of the Fittest GC):
+        افزایش گرسنگی متغیرهای فعال بدون استفاده؛ انقراض موجود در صورت رسیدن به سقف گرسنگی
         """
-        # Collect scopes belonging to the current execution frame (don't starve outer callers during a pack call)
         scopes_to_check: List[TerritoryScope] = []
         curr: Optional[TerritoryScope] = self.current_scope
         while curr is not None:
@@ -249,10 +256,11 @@ class Interpreter:
                 break
             curr = curr.parent
 
-        starved_entries: List[ tuple[TerritoryScope, SymbolEntry] ] = []
+        starved_entries: List[tuple[TerritoryScope, SymbolEntry]] = []
 
         for scope in scopes_to_check:
             for name, entry in list(scope.symbols.items()):
+                # معافیت خرس‌های در خواب زمستانی، توابع گله‌ای و موجودات منقرض‌شده
                 if entry.is_constant or entry.is_function or entry.is_extinct:
                     continue
                 if name in self._born_in_current_step or name in self._touched_entries:
@@ -261,6 +269,7 @@ class Interpreter:
                 if entry.hunger >= self.starvation_limit:
                     starved_entries.append((scope, entry))
 
+        # اعمال انقراض به موجودات تلف‌شده از گرسنگی
         for scope, entry in starved_entries:
             scope.mark_extinct(entry.name, line=current_line, reason="starvation")
             self.gc_extinct_history.append(entry.name)
@@ -276,12 +285,13 @@ class Interpreter:
                     f"موجود '{entry.name}' به علت عدم استفاده تا {self.starvation_limit} دستور از گرسنگی تلف شد!",
                     line=current_line,
                 )
+# ==========================================
 
-    # ========================================================================
-    # Statement Visitors (الگوی Visitor برای دستورات)
-    # ========================================================================
-
+# ۲. الگوی پیمایشگر دستورات اجرایی، تعاریف متغیرها و ورودی/خروجی (Statement Visitors) {#9b59b6, 220}
+# ==========================================
+    # ۲.۱. توزیع‌کننده دستورات به متدهای اختصاصی (Statement Dispatcher) {#fa0, 79}
     def visit_stmt(self, stmt: StmtNode) -> None:
+        """هدایت اجرای هر دستور متناسب با نوع گره به متد اختصاصی."""
         self._begin_step()
 
         if isinstance(stmt, WeatherPragmaNode):
@@ -359,7 +369,9 @@ class Interpreter:
             self._end_step(stmt)
             return
 
+    # ۲.۲. واردسازی مناطق حفاظت‌شده سافاری (Safari Zone Import Handler) {#1abc9c, 27}
     def _visit_safari_import(self, stmt: SafariImportNode) -> None:
+        """واردسازی و ثبت گونه‌ها و رفتارهای یک منطقه حفاظت‌شده در زمان اجرا."""
         exports = get_safari_zone_exports(stmt.zone_name, self.open_files_tracker)
         if not exports:
             raise UnregisteredSpeciesError(stmt.zone_name, line=stmt.line)
@@ -385,11 +397,13 @@ class Interpreter:
                 )
             self.global_scope.symbols[name] = entry
 
+    # ۲.۳. تعریف و تولد متغیرها و گونه‌های داده‌ای (Variable Declaration & Birth Handler) {#2ecc71, 44}
     def _visit_var_decl(self, stmt: VarDeclNode) -> None:
+        """اجرای دستور تولد (birth) و مقداردهی اولیه متغیر در قلمرو جاری."""
         target_type = stmt.underlying_type or stmt.var_type
 
         if stmt.var_type == "Sloth":
-            # Lazy evaluation: do NOT evaluate the initializer yet!
+            # ارزیابی تنبل: تا زمان نیاز مقدار ارزیابی نمی‌شود
             if stmt.initializer is not None:
                 val: Any = SlothThunk(stmt.initializer, self.current_scope)
             else:
@@ -428,7 +442,9 @@ class Interpreter:
         self._born_in_current_step.add(stmt.name)
         self._touched_entries.add(stmt.name)
 
+    # ۲.۴. تغذیه و انتساب متغیرها و اعضای مجموعه‌ها (Assignment & Feeding Handler) {#e67e22, 40}
     def _visit_assignment(self, stmt: AssignmentNode) -> None:
+        """اجرای دستور تغذیه (feed) و تغییر مقدار متغیر یا عضو مجموعه."""
         if isinstance(stmt.target, IdentifierNode):
             entry = self.current_scope.lookup(stmt.target.name, line=stmt.line, reset_hunger=True)
             self._touched_entries.add(entry.name)
@@ -467,7 +483,9 @@ class Interpreter:
 
         raise PoacherTrapError(line=stmt.line, detail="مقصد تغذیه (feed) نامعتبر است.")
 
+    # ۲.۵. اجرای دستورات صوتی ورودی و خروجی (Voice I/O Statements Handler) {#3498db, 23}
     def _visit_io_stmt(self, stmt: IOStmtNode) -> None:
+        """اجرای دستورات ورودی و خروجی صوتی در محیط بیشه."""
         if stmt.kind in ("sniff", "listen") and stmt.target_ident:
             entry = self.current_scope.lookup(stmt.target_ident, line=stmt.line, reset_hunger=True)
             self._touched_entries.add(entry.name)
@@ -489,8 +507,13 @@ class Interpreter:
             roar_display = f"🦁 ROAR: {display_text.upper()}"
             self.errors_output.append(roar_text)
             print(roar_display, file=self.stderr, flush=True)
+# ==========================================
 
+# ۳. الگوی پیمایشگر ساختارهای کنترلی، شروط، حلقه‌ها و توابع (Control Flow & Exceptions Visitors) {#e67e22, 189}
+# ==========================================
+    # ۳.۱. انشعابات شرطی شکار و کمین (Hunt, Stalk & Flee Branches) {#fa0, 23}
     def _visit_if_stmt(self, stmt: IfNode) -> None:
+        """اجرای انشعاب شکار و کمین: hunt ... stalk ... flee."""
         self._begin_step()
         cond_val = self._force_sloth(self.visit_expr(stmt.condition))
         self._ensure_boolean(cond_val, stmt.condition.line, "hunt")
@@ -512,7 +535,9 @@ class Interpreter:
         if stmt.flee_branch is not None:
             self._execute_block(stmt.flee_branch, "FleeTerritory")
 
+    # ۳.۲. انشعاب چندمسیره چهارراه تصمیم‌گیری (Crossroads & Trails Decision) {#95c, 19}
     def _visit_crossroads_stmt(self, stmt: CrossroadsNode) -> None:
+        """اجرای چهارراه تصمیم‌گیری: تطابق مقدار با ردپاهای مشخص."""
         self._begin_step()
         target_val = self._force_sloth(self.visit_expr(stmt.expr))
         self._end_step(ExprStmtNode(line=stmt.line, expr=stmt.expr))
@@ -528,10 +553,11 @@ class Interpreter:
             if not matched and stmt.wilderness_branch is not None:
                 self._execute_block(stmt.wilderness_branch, "WildernessTerritory")
         except _TrapSignal:
-            # `trap` exits the crossroads cleanly
             pass
 
+    # ۳.۳. حلقه تکرار شرطی تعقیب (Chase While Loop) {#2ecc71, 23}
     def _visit_while_stmt(self, stmt: WhileNode) -> None:
+        """اجرای حلقه تعقیب شرطی: chase."""
         iterations = 0
         while True:
             self._begin_step()
@@ -553,7 +579,9 @@ class Interpreter:
             except _LeapSignal:
                 continue
 
+    # ۳.۴. حلقه پیمایش بازه‌ای مهاجرت (Migrate Range Loop) {#3498db, 54}
     def _visit_migrate_stmt(self, stmt: MigrateNode) -> None:
+        """اجرای حلقه مهاجرت عددی: migrate."""
         start_val = self._force_sloth(self.visit_expr(stmt.start_expr))
         end_val = self._force_sloth(self.visit_expr(stmt.end_expr))
         step_val = self._force_sloth(self.visit_expr(stmt.step_expr)) if stmt.step_expr is not None else 1
@@ -606,7 +634,9 @@ class Interpreter:
         finally:
             self.current_scope = prev_scope
 
+    # ۳.۵. تعریف گله و تابع کاربری (Pack Function Declaration) {#1abc9c, 15}
     def _visit_func_decl(self, stmt: FuncDeclNode) -> None:
+        """ایجاد و ثبت شیء تابع گله‌ای همراه با ثبت کلوژر قلمرو."""
         pack_fn = PackFunction(decl=stmt, closure_scope=self.current_scope)
         entry = SymbolEntry(
             name=stmt.name,
@@ -620,7 +650,9 @@ class Interpreter:
         )
         self.current_scope.define(entry, line=stmt.line)
 
+    # ۳.۶. مدیریت خطاها با ماجراجویی و کمین (Venture & Ambush Exception Handling) {#9b59b6, 36}
     def _visit_venture_stmt(self, stmt: VentureNode) -> None:
+        """اجرای بلوک ماجراجویی همراه با کمین خطاها و پناهگاه امن."""
         try:
             self._execute_block(stmt.try_block, "VentureTerritory")
         except (_TrapSignal, _LeapSignal, _FetchSignal):
@@ -655,7 +687,9 @@ class Interpreter:
             if stmt.shelter_block is not None:
                 self._execute_block(stmt.shelter_block, "ShelterTerritory")
 
+    # ۳.۷. اجرای محصور بلوک درون قلمرو جدید (Territory Block Execution) {#fa0, 10}
     def _execute_block(self, statements: List[StmtNode], territory_name: str) -> None:
+        """اجرای ایمن مجموعه‌ای از دستورات درون یک قلمرو جدید."""
         child_scope = self.current_scope.create_child_territory(territory_name)
         prev_scope = self.current_scope
         self.current_scope = child_scope
@@ -664,12 +698,13 @@ class Interpreter:
                 self.visit_stmt(s)
         finally:
             self.current_scope = prev_scope
+# ==========================================
 
-    # ========================================================================
-    # Expression Visitors (الگوی Visitor برای عبارات)
-    # ========================================================================
-
+# ۴. الگوی پیمایشگر عبارات، عملگرهای محاسباتی و فراخوانی گله‌ها (Expression Visitors & Operations) {#1abc9c, 243}
+# ==========================================
+    # ۴.۱. ارزیابی عبارات اتمیک، آرایه‌ها، نقشه‌ها و عملگرهای یگانی (Expression Dispatcher & Literals) {#fa0, 76}
     def visit_expr(self, expr: ExprNode) -> Any:
+        """ارزیابی گره‌های بیانی و استخراج مقادیر زمان اجرا."""
         if isinstance(expr, LiteralNode):
             return expr.value
 
@@ -707,7 +742,6 @@ class Interpreter:
                     raise CrossBreedingError("Elephant/Ant", infer_runtime_species(val), line=expr.line)
                 return -val
             if expr.operator == "absorb":
-                # If used outside direct assignment, defaults to Elephant integer conversion
                 return self._perform_absorb("Elephant", val, expr.line)
             return val
 
@@ -745,10 +779,12 @@ class Interpreter:
 
         return None
 
+    # ۴.۲. ارزیابی عملگرهای دوتایی منطقی، رابطه‌ای و حسابی (Binary Operations Evaluator) {#95c, 98}
     def _visit_binary_op(self, expr: BinaryOpNode) -> Any:
+        """محاسبه عملگرهای دوتایی حسابی، منطقی و رابطه‌ای."""
         op = expr.operator
 
-        # Short-circuit logical operators
+        # ارزیابی اتصال کوتاه عملگرهای منطقی
         if op == "packWith":
             left_val = self._force_sloth(self.visit_expr(expr.left))
             self._ensure_boolean(left_val, expr.line, "packWith")
@@ -772,7 +808,7 @@ class Interpreter:
         left_species = infer_runtime_species(left_val)
         right_species = infer_runtime_species(right_val)
 
-        # Equality: twins (==), strangers (!=)
+        # عملگرهای برابری: twins (==) و strangers (!=)
         if op == "twins":
             if isinstance(left_val, bool) != isinstance(right_val, bool):
                 raise CrossBreedingError(left_species, right_species, line=expr.line)
@@ -783,7 +819,7 @@ class Interpreter:
                 raise CrossBreedingError(left_species, right_species, line=expr.line)
             return left_val != right_val
 
-        # Relational: alpha (>), prey (<), alphaOrTwin (>=), preyOrTwin (<=)
+        # عملگرهای رابطه‌ای: alpha (>)، prey (<)، alphaOrTwin (>=) و preyOrTwin (<=)
         if op in ("alpha", "prey", "alphaOrTwin", "preyOrTwin"):
             if (
                 isinstance(left_val, (int, float))
@@ -801,7 +837,7 @@ class Interpreter:
                     return left_val <= right_val
             raise CrossBreedingError(left_species, right_species, line=expr.line)
 
-        # Additive: breed (+)
+        # عملگر زاد و ولد جمع: breed (+)
         if op == "breed":
             if isinstance(left_val, str) and isinstance(right_val, str):
                 return left_val + right_val
@@ -816,7 +852,7 @@ class Interpreter:
                 return left_val + right_val
             raise CrossBreedingError(left_species, right_species, line=expr.line)
 
-        # Other Arithmetic: graze (-), swarm (*), share (/), leftover (%), evolve (^)
+        # سایر عملگرهای محاسباتی: تفریق، ضرب، تقسیم، باقیمانده و توان
         if (
             isinstance(left_val, (int, float))
             and not isinstance(left_val, bool)
@@ -842,7 +878,9 @@ class Interpreter:
 
         raise CrossBreedingError(left_species, right_species, line=expr.line)
 
+    # ۴.۳. ارزیابی و اجرای فراخوانی توابع گله‌ای و توکار (Call Expression Evaluator) {#e67e22, 64}
     def _visit_call_expr(self, expr: CallExprNode) -> Any:
+        """فراخوانی توابع گله‌ای و توابع کتابخانه‌ای توکار."""
         callee = self.visit_expr(expr.callee)
         args = [self._force_sloth(self.visit_expr(arg)) for arg in expr.args]
 
@@ -905,13 +943,13 @@ class Interpreter:
                 raise CliffFallError(line=expr.line)
 
         raise PoacherTrapError(line=expr.line, detail=f"موجود '{callee}' یک گله (pack) قابل فراخوانی نیست.")
+# ==========================================
 
-    # ========================================================================
-    # Runtime Type Checking, Sloth Forcing & Food Chain Absorb
-    # ========================================================================
-
+# ۵. ارزیابی اجباری تنبل، تبدیل نژاد جذب و انطباق نوع‌های زمان اجرا (Sloth, Absorb & Coercion) {#e74c3c, 165}
+# ==========================================
+    # ۵.۱. ارزیابی اجباری تنبل تنبل‌ها (Sloth Thunk Forcing) {#fa0, 14}
     def _force_sloth(self, val: Any) -> Any:
-        """Forces evaluation of a SlothThunk when needed in a calculation or I/O."""
+        """ارزیابی اجباری عبارت تاخیری تنبل (SlothThunk) به محض نیاز در محاسبات."""
         while isinstance(val, SlothThunk):
             if not val.is_evaluated:
                 prev_scope = self.current_scope
@@ -924,14 +962,11 @@ class Interpreter:
             val = val.cached_value
         return val
 
+    # ۵.۲. اعمال تبدیل نوع زیستی شکار و جذب (Food Chain Absorb Conversion) {#2ecc71, 41}
     def _perform_absorb(self, target_type: str, val: Any, line: int) -> Any:
-        """
-        Executes Food Chain Type Casting (`absorb`).
-        Verifies `can_absorb(target_type, source_type)` and converts `val`.
-        """
+        """اجرای تبدیل نوع با هرم زنجیره غذایی زیستی (absorb)."""
         source_type = infer_runtime_species(val)
         if isinstance(val, str) and len(val) == 1 and source_type == "Parrot" and target_type != "Woodpecker":
-            # Could be Woodpecker or Parrot; both have rank <= Elephant
             pass
 
         if not can_absorb(target_type, source_type):
@@ -969,8 +1004,9 @@ class Interpreter:
 
         return val
 
+    # ۵.۳. اعتبارسنجی و انطباق نوع داده‌ای زمان اجرا (Runtime Type Validation & Coercion) {#3498db, 73}
     def _coerce_and_validate_type(self, target_type: str, val: Any, line: int) -> Any:
-        """Validates runtime value compatibility with declared species."""
+        """اعتبارسنجی انطباق نوع داده زمان اجرا با نوع اعلام‌شده برای متغیر یا پارامتر."""
         if target_type in ("Monkey", "Bear", "Sloth"):
             return val
         if target_type == "Fossil":
@@ -981,7 +1017,6 @@ class Interpreter:
         if target_type == "Elephant":
             if isinstance(val, int) and not isinstance(val, bool):
                 return val
-            # Allow integer-valued float result from exact division if needed, else error
             if isinstance(val, float) and val.is_integer():
                 return int(val)
             raise CrossBreedingError("Elephant", actual_type, line=line)
@@ -1043,7 +1078,9 @@ class Interpreter:
 
         return val
 
+    # ۵.۴. توابع کمکی اعتبارسنجی شرط و تبدیل ورودی (Boolean Validation & Console Input Conversion) {#95c, 31}
     def _ensure_boolean(self, val: Any, line: int, context: str) -> None:
+        """اطمینان از بولی بودن مقدار ورودی در شروط منطقی."""
         if not isinstance(val, bool):
             raise CrossBreedingError(
                 "Chameleon",
@@ -1053,6 +1090,7 @@ class Interpreter:
             )
 
     def _convert_input_to_species(self, species: str, raw: str, line: int) -> Any:
+        """تبدیل رشته خام ورودی دریافتی از کنسول به گونه مقصد."""
         s = raw.strip().replace("ï»¿", "").replace("\ufeff", "")
         try:
             if species == "Elephant":
@@ -1072,3 +1110,4 @@ class Interpreter:
             return s
         except ValueError:
             raise CrossBreedingError(species, "Parrot", line=line, detail=f"ورودی '{raw}' قابل تبدیل به گونه '{species}' نیست.")
+# ==========================================
