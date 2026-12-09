@@ -1,87 +1,173 @@
-# 🌴 بیشه (JungleScript) — کامپایلر و مفسر زبان برنامه‌نویسی جنگلی
+# 🌴 بیشه (JungleScript)
 
-پیاده‌سازی کامل و استاندارد تمام فازهای کامپایلر و مفسر زبان برنامه‌نویسی **بیشه (JungleScript)** مطابق با مشخصات رسمی طراحی زبان.
-
----
-
-## 🏗️ معماری و فازهای پیاده‌سازی‌شده
-
-```
-[فاز ۱: تحلیل‌گر لغوی (Lexer)] ──> [فاز ۲: پارسر کاهش فرودی و AST] ──> [فاز ۳: تحلیل معنایی و جدول نمادها] ──> [فاز ۴: مفسر Visitor و زباله‌روب] ──> [فاز ۵: مجموعه تست‌ها]
-```
-
-| ماژول | فاز | شرح وظایف |
-| :--- | :--- | :--- |
-| [`junglescript/tokens.py`](junglescript/tokens.py) | فاز ۱ | تعریف کلاس توکن‌ها (`TokenCategory`, `TokenType`) و جدول کلیدواژه‌های تماتیک |
-| [`junglescript/lexer.py`](junglescript/lexer.py) | فاز ۱ | اسکنر کاراکتر به کاراکتر (`getNextToken`)، حذف کامنت‌های `camouflage` و `bush...clear`، پشتیبانی از کدهای دوزبانه مستندات، و تشخیص `AlienCreatureError` |
-| [`junglescript/ast_nodes.py`](junglescript/ast_nodes.py) | فاز ۲ | گره‌های درخت نحو انتزاعی (`ProgramNode`, `VarDeclNode`, `BinaryOpNode`, `IfNode`, `CrossroadsNode`, ...) |
-| [`junglescript/parser.py`](junglescript/parser.py) | فاز ۲ | پارسر کاهش فرودی (Recursive Descent Parser) منطبق بر گرامر BNF اصلاح‌شده و تشخیص `PoacherTrapError` |
-| [`junglescript/symbol_table.py`](junglescript/symbol_table.py) | فاز ۳ | جدول ثبت گونه‌های جنگل (`Jungle Registry Table`)، درخت محدوده دید قلمرویی (`TerritoryScope`) و سلسله‌مراتب زنجیره غذایی (`FOOD_CHAIN_RANK`) |
-| [`junglescript/semantic.py`](junglescript/semantic.py) | فاز ۳ | بررسی ایستا و معنایی انواع، ثوابت خرس (`AngryBearError`)، قانون بلعیدن (`FoodChainViolationError`)، شرط‌های آفتاب‌پرست (`CrossBreedingError`) و گونه‌های ثبت‌نشده (`UnregisteredSpeciesError`) |
-| [`junglescript/builtins_zones.py`](junglescript/builtins_zones.py) | فاز ۴ | ساختارهای داده ترکیبی (`Hive`, `Swarm`, `SpiderWeb`, `Anthill`, `MigrationLine`)، ارزیابی تنبل (`SlothThunk`) و مناطق سافاری (`RiverZone`, `SkyZone`, `DeepCave`) |
-| [`junglescript/interpreter.py`](junglescript/interpreter.py) | فاز ۴ | ارزیاب درخت (AST Evaluator) با الگوی Visitor، زباله‌روب بقای اصلح (حذف موجودات گرسنه پس از ۱۰ دستور عدم استفاده) و حالت‌های آب‌وهوا (`Weather Sunny`, `Foggy`, `Stormy`) |
-| [`junglescript/errors.py`](junglescript/errors.py) | همه فازها | سیستم یکپارچه مدیریت خطاهای تماتیک جنگلی (۱۱ کلاس استثنا) |
-| [`junglescript/cli.py`](junglescript/cli.py) | فاز ۵ | رابط خط فرمان، نمایشگر جدول توکن‌ها / AST / جدول نمادها، و محیط تعاملی `REPL` |
+**بیشه** یک زبان برنامه‌نویسی با مفاهیم و کلیدواژه‌های جنگلی است. این مخزن شامل مفسر کامل زبان (لکسر، پارسر، تحلیل معنایی و مفسر) و یک **محیط توسعه‌ی تحت وب (IDE)** است که روی سیستم خودتان اجرا می‌شود.
 
 ---
 
-## 📦 پیش‌نیازها و نصب (Installation)
+## 🚀 اجرای سریع (IDE)
 
-این پروژه با **Python 3.8+** بدون وابستگی‌های سنگین سازگار است (تنها نیازمند کتابخانه‌های مدیریت متون دوزبانه راست‌به‌چپ می‌باشد).
+فقط یکی از دو فایل راه‌انداز را اجرا کنید. این فایل‌ها محیط مجازی (`venv`) را می‌سازند، وابستگی‌ها را نصب می‌کنند و سرور را بالا می‌آورند.
+
+**لینوکس / مک**
+```bash
+bash setup_linux.sh
+```
+
+**ویندوز**
+```bat
+setup_windows.bat
+```
+(روی فایل دوبار کلیک کنید یا در Command Prompt اجرایش کنید.)
+
+بعد از چند لحظه مرورگر خودکار باز می‌شود. اگر باز نشد، این آدرس را وارد کنید:
+
+```
+http://127.0.0.1:8000/
+```
+
+- برای توقف سرور در همان پنجره‌ی ترمینال `Ctrl+C` بزنید.
+- اجرای دوباره‌ی همان فایل سریع‌تر است، چون `venv` موجود دوباره استفاده می‌شود.
+- اگر پورت ۸۰۰۰ اشغال است، شماره‌ی پورت را به‌عنوان آرگومان بدهید:
+  `bash setup_linux.sh 8080` یا `setup_windows.bat 8080`
+
+### پیش‌نیاز
+
+- **Python 3.12 یا بالاتر** (به‌دلیل نیاز Django 6.x).
+- اتصال اینترنت برای نصب وابستگی‌ها در اولین اجرا.
+
+در اوبونتو/دبیان اگر ماژول venv نصب نیست:
+```bash
+sudo apt install python3 python3-venv python3-pip
+```
+در ویندوز هنگام نصب Python گزینه‌ی **Add python.exe to PATH** را فعال کنید.
+
+---
+
+## 🖥️ کار با IDE
+
+| بخش | توضیح |
+| :--- | :--- |
+| نوار کناری (Files) | فایل‌های `.jungle` پوشه‌ی `examples/`. با کلیک روی هر فایل در ویرایشگر باز می‌شود. |
+| دکمه‌ی `+` | ساخت فایل جدید. پسوند `.jungle` خودکار اضافه می‌شود. |
+| ویرایشگر | شماره‌ی خط، کلید Tab برابر ۴ فاصله، و نقطه‌ی آبی کنار نام فایل برای تغییرات ذخیره‌نشده. |
+| **Save** | ذخیره‌ی فایل (`Ctrl+S`). |
+| **Run** (سبز) | ذخیره و اجرای فایل (`F5`). |
+| Terminal | خروجی و خطاهای برنامه. با کشیدن خط جداکننده اندازه‌اش تغییر می‌کند و دکمه‌ی Clear آن را پاک می‌کند. |
+
+فایل‌ها مستقیماً در پوشه‌ی `examples/` ذخیره می‌شوند. برای تغییر پوشه، مقدار `WORKSPACE` را در `JungleScriptsGUI/Ide/views.py` عوض کنید.
+
+---
+
+## 🔧 نصب دستی
+
+اگر نمی‌خواهید از اسکریپت‌ها استفاده کنید:
 
 ```bash
-# ۱. ساخت محیط مجازی (اختیاری اما توصیه می‌شود)
-python -m venv .venv
+python -m venv venv
 
-# فعال‌سازی در ویندوز:
-.venv\Scripts\activate
+# لینوکس / مک
+source venv/bin/activate
+# ویندوز
+venv\Scripts\activate
 
-# فعال‌سازی در لینوکس / مک:
-source .venv/bin/activate
-
-# ۲. نصب وابستگی‌ها
 pip install -r requirements.txt
+
+cd JungleScriptsGUI
+python manage.py migrate
+python manage.py runserver 127.0.0.1:8000
 ```
 
 ---
 
-## 🚀 نحوه اجرا و استفاده
+## ⌨️ استفاده از خط فرمان
 
-### ۱. اجرای یک فایل `.jungle`
+مفسر را می‌توان بدون IDE هم اجرا کرد (از پوشه‌ی اصلی پروژه):
+
 ```bash
+# اجرای یک فایل
 python main.py examples/01_elephant_growth.jungle
-```
 
-### ۲. مشاهده جزئیات فازهای کامپایلر (توکن‌ها، درخت AST، جدول نمادها و حالت دیباگ مه‌آلود)
-```bash
+# نمایش توکن‌ها، درخت AST، جدول نمادها و حالت آب‌وهوا
 python main.py examples/01_elephant_growth.jungle --tokens --ast --symbols --weather Foggy
-```
 
-### ۳. اجرای تمامی نمونه‌برنامه‌های پوشه `examples/`
-```bash
+# اجرای همه‌ی نمونه‌ها
 python main.py --demo
-```
 
-### ۴. ورود به محیط تعاملی (REPL)
-```bash
+# محیط تعاملی (REPL)
 python main.py --repl
+
+# غیرفعال‌کردن شکل‌دهی متن فارسی برای ترمینال (مناسب ترمینال‌هایی که فارسی را درست نشان می‌دهند)
+python main.py examples/01_elephant_growth.jungle --no-bidi
 ```
 
-### ۵. اجرای مجموعه تست‌های خودکار (Unit & Integration Tests)
+---
+
+## 📂 ساختار پروژه
+
+```
+JungleScript/
+├── main.py                     نقطه‌ی ورود خط فرمان
+├── junglescript/               هسته‌ی زبان (لکسر، پارسر، معنایی، مفسر)
+├── examples/                   نمونه‌برنامه‌ها (فایل‌های IDE هم اینجا ذخیره می‌شوند)
+├── tests/                      تست‌های خودکار
+├── JungleScriptsGUI/           رابط کاربری تحت وب (Django)
+│   ├── manage.py
+│   ├── JungleScriptsGUI/       تنظیمات پروژه‌ی Django
+│   └── Ide/                    اپ IDE (views، urls، templates، static)
+├── setup_linux.sh              راه‌انداز لینوکس / مک
+├── setup_windows.bat           راه‌انداز ویندوز
+├── requirements.txt
+└── JUNGLESCRIPT_FEATURES_MANUAL.md   راهنمای کامل امکانات زبان
+```
+
+---
+
+## 🏗️ معماری مفسر
+
+| ماژول | وظیفه |
+| :--- | :--- |
+| `tokens.py`, `lexer.py` | تحلیل لغوی، حذف کامنت‌ها، تشخیص `AlienCreatureError` |
+| `ast_nodes.py`, `parser.py` | پارسر کاهش فرودی و درخت نحو انتزاعی، تشخیص `PoacherTrapError` |
+| `symbol_table.py`, `semantic.py` | جدول نمادها، محدوده‌ی دید و بررسی معنایی (انواع، ثوابت، زنجیره‌ی غذایی) |
+| `builtins_zones.py` | ساختارهای داده (`Hive`, `Swarm`, `SpiderWeb`, `Anthill`, `MigrationLine`) و مناطق سافاری |
+| `interpreter.py` | اجرای برنامه با الگوی Visitor، زباله‌روب و حالت‌های آب‌وهوا |
+| `errors.py` | خطاهای تماتیک جنگلی |
+| `cli.py`, `bidi_support.py` | رابط خط فرمان، REPL و شکل‌دهی متن فارسی در ترمینال |
+
+جزئیات کامل زبان در [`JUNGLESCRIPT_FEATURES_MANUAL.md`](JUNGLESCRIPT_FEATURES_MANUAL.md) آمده است.
+
+---
+
+## ✅ اجرای تست‌ها
+
 ```bash
 python -m unittest discover -s tests -v
 ```
 
 ---
 
-## 📂 فهرست نمونه‌برنامه‌ها (`examples/`)
+## ⚠️ محدودیت‌ها
 
-1. [`examples/01_elephant_growth.jungle`](examples/01_elephant_growth.jungle): شبیه‌ساز رشد و تغذیه فیل با حلقه `chase` و شرط `hunt/flee`.
-2. [`examples/01_elephant_bilingual.jungle`](examples/01_elephant_bilingual.jungle): نسخه دوزبانه (همراه با ترجمه‌های فارسی داخل پرانتز عیناً مطابق متن مستندات).
-3. [`examples/02_factorial_pack.jungle`](examples/02_factorial_pack.jungle): محاسبه فاکتوریل به روش بازگشتی با تعریف گله (`pack`) و رایحه (`scent`).
-4. [`examples/03_hive_and_exceptions.jungle`](examples/03_hive_and_exceptions.jungle): پیمایش کندو (`Hive`) با حلقه `migrate` و مدیریت خطای `CliffFallError` با `venture/ambush/shelter`.
-5. [`examples/04_crossroads_and_loops.jungle`](examples/04_crossroads_and_loops.jungle): چهارراه جنگل (`crossroads/trail/wilderness`)، کنترل حلقه (`trap/leap`) و خطای `BlackholeError`.
-6. [`examples/05_food_chain_and_sloth.jungle`](examples/05_food_chain_and_sloth.jungle): قانون زنجیره غذایی (`absorb`)، ارزیابی تنبل (`Sloth`)، ثوابت خرس (`Bear`) و متغیر مهاجر (`Migratory`).
-7. [`examples/06_collections_ecosystem.jungle`](examples/06_collections_ecosystem.jungle): کار با ۵ ساختار داده ترکیبی (`Hive`, `Swarm`, `SpiderWeb`, `Anthill`, `MigrationLine`).
-8. [`examples/07_survival_gc_foggy.jungle`](examples/07_survival_gc_foggy.jungle): آزمایش زباله‌روب بقای اصلح (Survival of the Fittest GC) و انقراض خودکار پس از ۱۰ گام گرسنگی.
-9. [`examples/08_safari_zones.jungle`](examples/08_safari_zones.jungle): بارگذاری و استفاده از کتابخانه‌های `RiverZone` (ریاضی)، `SkyZone` (متن) و `DeepCave` (فایل).
+- **ورودی تعاملی در IDE پشتیبانی نمی‌شود.** برنامه‌هایی که از `listen` یا `sniff` استفاده می‌کنند در IDE با خطای پایان ورودی متوقف می‌شوند. این برنامه‌ها را با خط فرمان اجرا کنید (`python main.py فایل.jungle`).
+- **زمان اجرا محدود است.** هر اجرا حداکثر ۱۵ ثانیه فرصت دارد (`TIMEOUT` در `views.py`).
+- **فقط محلی.** سرور فقط روی `127.0.0.1` اجرا می‌شود. IDE کد را روی دستگاه شما اجرا می‌کند، پس آن را روی `0.0.0.0` یا اینترنت باز نکنید.
+- این یک سرور توسعه‌ی Django است و برای استقرار عمومی ساخته نشده.
+
+---
+
+## 🩺 عیب‌یابی
+
+| مشکل | راه‌حل |
+| :--- | :--- |
+| `Python 3.12 or newer was not found` | Python 3.12+ نصب کنید و دوباره اجرا کنید. |
+| خطا هنگام ساخت venv در اوبونتو | `sudo apt install python3-venv` |
+| نصب وابستگی‌ها شکست خورد | اتصال اینترنت را بررسی کنید و اسکریپت را دوباره اجرا کنید. |
+| `Error: That port is already in use` | پورت دیگری بدهید: `bash setup_linux.sh 8080` |
+| `TemplateDoesNotExist` | مطمئن شوید `"Ide"` در `INSTALLED_APPS` فایل `settings.py` هست. |
+| بعد از خراب‌شدن venv مشکل دارید | پوشه‌ی `venv` را پاک کنید و اسکریپت را دوباره اجرا کنید. |
+
+---
+
+## 📄 مجوز
+
+این پروژه تحت مجوز MIT منتشر شده است (فایل [`LICENSE`](LICENSE)).
