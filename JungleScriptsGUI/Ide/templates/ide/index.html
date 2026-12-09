@@ -1,0 +1,80 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IDE</title>
+  <link rel="stylesheet" href="{% static 'ide/style.css' %}">
+</head>
+<body>
+  <div class="app">
+
+    <!-- Sidebar: files -->
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <span class="sidebar-title">Files</span>
+        <button id="new-file-btn" class="icon-btn" title="New file" aria-label="New file">+</button>
+      </div>
+      <ul id="file-list" class="file-list"></ul>
+      <p id="file-empty" class="file-empty" hidden>No files yet. Press + to create one.</p>
+    </aside>
+
+    <!-- Main: top bar, editor, terminal -->
+    <main class="main">
+      <header class="topbar">
+        <div class="tab" id="current-tab">
+          <span id="current-name">No file open</span>
+          <span id="dirty-dot" class="dirty-dot" hidden title="Unsaved changes"></span>
+        </div>
+        <div class="actions">
+          <button id="save-btn" class="btn btn-save" disabled>Save</button>
+          <button id="run-btn" class="btn btn-run" disabled>Run</button>
+        </div>
+      </header>
+
+      <section class="editor" id="editor-pane">
+        <div class="gutter" id="gutter" aria-hidden="true">1</div>
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off"
+                  placeholder="Select a file or create a new one to start coding." disabled></textarea>
+      </section>
+
+      <div class="splitter" id="splitter" role="separator" aria-orientation="horizontal" title="Drag to resize"></div>
+
+      <section class="terminal" id="terminal-pane">
+        <div class="terminal-head">
+          <span>Terminal</span>
+          <button id="clear-btn" class="link-btn">Clear</button>
+        </div>
+        <pre id="output" class="output"></pre>
+      </section>
+    </main>
+  </div>
+
+  <!-- New file dialog -->
+  <dialog id="new-dialog">
+    <form method="dialog" id="new-form">
+      <label for="new-name">File name</label>
+      <input id="new-name" type="text" placeholder="hello" autocomplete="off" required>
+      <p id="new-error" class="dialog-error" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="new-cancel" class="btn btn-save">Cancel</button>
+        <button type="submit" class="btn btn-run">Create</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    window.IDE_CONFIG = {
+      api: {
+        list:   "{% url 'ide:file_list' %}",
+        create: "{% url 'ide:file_create' %}",
+        file:   "{% url 'ide:file_detail' 'FILENAME' %}",
+        run:    "{% url 'ide:run' %}"
+      },
+      csrfToken: "{{ csrf_token }}"
+    };
+  </script>
+  <script src="{% static 'ide/app.js' %}"></script>
+</body>
+</html>
